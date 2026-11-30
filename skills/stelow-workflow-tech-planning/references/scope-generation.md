@@ -148,11 +148,27 @@ for SCOPE_LINE in $(grep -n "^### " "$SPEC_TECH" | sed 's/:.*//'); do
   fi
 done
 
-# Check sequencing with real lane computation (cycles + landing order).
-# --brief takes ONE LINE PER LANE: build it from the scope headings.
-grep "^### " "$SPEC_TECH" | sed 's/^### //' > /tmp/stelow-lanes.txt
-ripwire --plan-lanes --brief=/tmp/stelow-lanes.txt 2>/dev/null || \
-  echo "VALIDATION_WARN: ripwire absent — falling back to manual dependency review"
+# Check sequencing with real lane computation (collisions + landing order).
+# TWO readers, different jobs — do not swap one for the other:
+#   a) blockedBy is the AUTHORED dependency graph, and the only thing that gates
+#      dispatch. `sync-scopes` refuses cycles and derives `wf.parallelBatch`
+#      (one level per entry) from it — that derived array is what the executor
+#      consumes, so it is the authoritative batch answer.
+#   b) ripwire --plan-lanes adds what blockedBy cannot see: file-level
+#      collisions between scopes that declare no dependency (an undeclared but
+#      real coupling). Advisory only.
+# `ripwire` needs the directory argument; without it the call exits 1 and the
+# fallback hides that the check never ran. Build the brief from the scope
+# blocks so each lane names its target files — a bare title binds to no file.
+if command -v ripwire >/dev/null 2>&1; then
+  grep -E '^\[SCOPE-[0-9]+\]' "$SPEC_TECH" > /tmp/stelow-lanes.txt
+  ripwire . --plan-lanes --brief=/tmp/stelow-lanes.txt 2>/dev/null \
+    || echo "VALIDATION_WARN: ripwire --plan-lanes failed — no computed landing order; blockedBy review only"
+else
+  echo "VALIDATION_WARN: ripwire absent — no landing order computed; blockedBy review only"
+fi
+# After persisting spec-tech, run the derivation the executor trusts:
+#   scripts/stelow sync-scopes --json   # writes wf.parallelBatch + refuses cycles
 
 if [ "$VALID" = false ]; then
   echo "Required scope fields missing. Regenerating with validation errors flagged..."

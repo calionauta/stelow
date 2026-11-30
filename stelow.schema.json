@@ -203,6 +203,14 @@
             "$ref": "#/definitions/scope"
           },
           "description": "Desired scope tracking (status commits via stelow scope start|done)"
+        },
+        "parallelBatch": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "description": "DERIVED by sync-scopes, never authored: one entry per dependency level of blockedBy, listing the scopes whose dependencies the earlier levels satisfy. Answers \"what could be ready together\" — concurrent dispatch of a level is still gated at the execution stage (RFC gates G1-G7: exploration breadth, disjointness, hub-first, review capacity)."
         }
       }
     },

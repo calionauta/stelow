@@ -24,7 +24,7 @@ others don't. Stelow ships all three; none is mandatory.
 ALL scopes run sequentially by default.
 ```
 
-- **Why default:** CooperBench 2026 shows peer agents scoring on average 30% lower together than solo (600+ tasks), with monotonic decline as teams scale (68.6% → 46.5% → 30.0% for 2 → 3 → 4 agents). clawRxiv 2604.00736: coordination overhead C(n)=0.023n²+0.04n, 50% of tokens lost at n=7. Sequential is the cheapest known-good strategy.
+- **Why default:** CooperBench 2026: agents working together score on average 30% lower than the same agents working individually (600+ tasks). clawRxiv 2604.00736 (unrefereed preprint, coefficients unverified) models coordination overhead as growing quadratically — 50% of tokens lost at n=7. Sequential is the cheapest known-good strategy. The isolating study is [When Are Parallel Subagents Effective?](https://arxiv.org/abs/2611.33893): 1–5pp at up to 3.8× cost, most of it recovered by telling one agent to probe the reference program first.
 - **When violated:** only when the orchestrator explicitly dispatches scopes in parallel via `subagent({ async: true, ... })` or `tasks: [...]` array.
 - **Cost:** zero. Zero additional code, zero additional storage, zero additional coordination.
 
@@ -76,13 +76,23 @@ AT scope-execution end
 ## Pipeline
 
 ```
-PLAN     spec-tech.md: scope has [TARGET_FILES] block
-            ↓ parsed into wf.scopes[i].target_files + scope-contract.json
+PLAN     spec-tech.md: scope has [TARGET_FILES] block + Dependencies:
+            ↓ parsed into wf.scopes[i].targetFiles (sync-scopes)
+            ↓ + wf.parallelBatch: one entry per dependency LEVEL
 
 DISPATCH parallel scope dispatch decision (matrix above)
-            ┌─ disjoint target_files → parallel OK
+            ┌─ any level of parallelBatch → the only legal batch source
+            ├─ disjoint target_files → parallel OK
             ├─ intersect target_files → acquire locks → parallel OR sequential
             └─ no target_files → sequential only
+```
+
+The plan authors dependencies; the level grouping is derived by
+`scripts/stelow sync-scopes` (cycle-refusing, so a batch can never contain a
+scope waiting on another in the same batch). A host that reads the plan prose
+instead of `wf.parallelBatch` is back to guessing, which is the failure mode
+`ripwire --plan-lanes` and Co-Coder's cohesion partitioning both exist to
+avoid.
 
 PREVENT  Step 3c: acquire locks (atomic ln, sha1, TTL 30min)
             ┌─ lock free → acquire

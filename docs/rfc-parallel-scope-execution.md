@@ -10,10 +10,20 @@
 > (`sync-scopes`), cymbal transitive-disjointness check before parallel
 > dispatch, parent-owned test-gated merge, pre-change regression baseline,
 > and the measurement mirror (`started_at/finished_at/duration_s/baseline`
-> + host-reported `cost`). Still parked (see §5; epic #15 closed pending
+> + host-reported `cost`).
+> Shipped later: `sync-scopes` derives `wf.parallelBatch` — the dependency
+> levels a host may dispatch from — so G2's "≥3 DAG-independent scopes" is a
+> computed fact instead of a hand-read one. Plan-time validation also states
+> its levels and runs `ripwire --plan-lanes` correctly (it previously called
+> ripwire with no directory, so the check silently never ran).
+> **Updated 2026-11-30 after verifying the primary sources:** G4 is no longer
+> parked (dependency-dense work is the measured failure case) and G6 carries
+> its number (≥45% wrong-patch acceptance even at high review effort). Both
+> were previously argued, not cited.
+> Still parked (see §5; epic #15 closed pending
 > measurement): schema
-> worktree-binding fields, G4 hub-first sequencing, CLI in-flight fields,
-> host mechanics (per-scope workers, G6 attention cap), and measured
+> worktree-binding fields, CLI in-flight fields,
+> host mechanics (per-scope workers), and measured
 > comparative data from real production-wide workflows.
 > **Question it settles:** does the CAID/Co-Coder pattern (manager + isolation +
 > test-gated merge) transfer from greenfield construction benchmarks to
@@ -47,8 +57,10 @@ merging (out of scope, per `scope-execution-strategy.md`).
 
 - **G1 — Exploration breadth.** Wide exploration (count 4–5) + production quality only. Narrower runs keep the sequential default:
   overhead dominates short critical paths.
-- **G2 — Batch size.** ≥3 DAG-independent scopes in the batch. With 1–2
-  independent scopes the sequential path wins on overhead alone.
+- **G2 — Batch size.** ≥3 scopes at the same dependency level. With 1–2
+  independent scopes the sequential path wins on overhead alone. The level
+  comes from `wf.parallelBatch` (`sync-scopes`), never from reading the plan
+  by hand.
 - **G3 — Verified disjointness.** Transitive-closure disjointness over
   `target_files`, computed via cymbal `refs` + `impact` (code, tests,
   fixtures, config) — **not** `target_files` set intersection, which is
@@ -57,13 +69,25 @@ merging (out of scope, per `scope-execution-strategy.md`).
   Layer 3 post-hoc audit.
 - **G4 — Hub files first.** Scopes sharing transitive dependencies run
   sequential first (hub/abstraction scopes before leaf scopes), then the
-  parallel batch. Never parallelize across a shared hub.
+  parallel batch. Never parallelize across a shared hub. Co-Coder isolates
+  structural hub files before partitioning for exactly this reason, and the
+  failure case is measured: gains collapse on dependency-dense work (7
+  workloads sharing 15 files) while separable work scales. **Graduated from
+  parked on 2026-11-30** — the evidence for it now outweighs the evidence
+  against.
 - **G5 — Parent-owned test-gated merge.** The parent (consolidator) merges
   each worktree; every merge runs the scope's contract verify commands.
   Merge failure routes to R1/R3, never to scope-worker negotiation.
 - **G6 — Attention cap.** Max 2 scopes concurrently awaiting human review
   (default; human-adjustable). Excess completions queue. Parallelism is
-  bounded by review throughput, not just by scope independence.
+  bounded by review throughput, not just by scope independence. **Why 2, and
+  why this is the real ceiling:** high-effort AI review still accepted 45–51%
+  of wrong patches (67–78% at low effort) across three models — 90 SWE-bench
+  patches, preregistered, Nov 2026 — because a reviewer is not a gate. And
+  output does not scale linearly with input: NBER w35275 reports AI-assisted
+  commits up ~240% and projects ~80% but releases only ~30%, consistent with
+  human adjudication absorbing the difference. A third concurrent scope adds
+  a third queue item to that same bottleneck.
 - **G7 — Brownfield flag.** If cymbal recon confidence is low or legacy
   coupling evidence exists (god files, dynamic imports, reflection),
   sequential stands unless the human explicitly overrides (recorded).

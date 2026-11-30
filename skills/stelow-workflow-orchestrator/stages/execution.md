@@ -298,7 +298,12 @@ See `../references/cli-tools/codequality-review.md` for the full trigger policy.
 ### Scope execution ordering and parallelism
 
 Parallel scope execution defaults to **DAG-independent + sequential** unless
-the orchestrator explicitly pairs scopes for concurrent dispatch. When
+the orchestrator explicitly pairs scopes for concurrent dispatch. The
+candidate grouping is **derived, not guessed**: `scripts/stelow sync-scopes`
+writes `wf.parallelBatch` from the plan's `blockedBy` graph — one entry per
+dependency level, each unblocked by the entries before it. Dispatch draws from
+one level; two levels at once starts a scope before its dependency closed.
+When
 parallel scope execution IS used, file overlap is detected **post-execution**
 via `git diff --name-only` capture (see `stelow-workflow-scope-executor` Step 3e
 "Persist state" — `actual_files` field) — NOT predicted pre-execution.

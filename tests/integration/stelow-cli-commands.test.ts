@@ -382,7 +382,7 @@ describe("sync-scopes", () => {
     const env = { STELOW_STATEDIR: statedir };
     const r = run(wd, ["sync-scopes", "--json"], env);
     expect(r.status).toBe(0);
-    expect(Object.keys(JSON.parse(r.stdout)).sort()).toEqual(["dirHash", "specTechFile", "synced"]);
+    expect(Object.keys(JSON.parse(r.stdout)).sort()).toEqual(["dirHash", "parallelBatch", "specTechFile", "synced"]);
     expect(JSON.parse(r.stdout).synced).toBe(2);
     const tracking = JSON.parse(readFileSync(join(wd.dir, "stelow.json"), "utf8"));
     const scopes = tracking.workflows[0].scopes;
@@ -420,6 +420,46 @@ describe("sync-scopes", () => {
     const tracking = JSON.parse(readFileSync(join(wd.dir, "stelow.json"), "utf8"));
     expect(tracking.workflows[0].scopes.map((s: any) => s.id)).toEqual(["scope-1", "scope-2"]);
     expect(tracking.workflows[0].scopes[1].blockedBy).toEqual(["scope-1"]);
+  });
+
+  it("derives parallelBatch: one entry per dependency level, never mixing levels", () => {
+    // Bug it catches: a batch that mixes dependency levels dispatches a scope
+    // before its dependency closed, and a level computed from array position
+    // (rather than from blockedBy) puts scope-2 with scope-5 when the plan
+    // numbers them out of dependency order.
+    const wd = makeWorkdir();
+    const seed = run(wd, ["seed", "--name", "sync-batch", "--intent", "feature", "--json"]);
+    expect(seed.status).toBe(0);
+    const statedir = (JSON.parse(seed.stdout) as any).statedir as string;
+    mkdirSync(join(statedir, "plans"), { recursive: true });
+    // Declared out of numeric order on purpose: scope-5 opens the graph.
+    writeFileSync(join(statedir, "plans", "spec-tech_v1.md"), [
+      "[SCOPE-1] Leaf b", "Dependencies: SCOPE-4", "",
+      "[SCOPE-2] Leaf a", "Dependencies: SCOPE-4", "",
+      "[SCOPE-3] Join", "Dependencies: SCOPE-1, SCOPE-2", "",
+      "[SCOPE-4] Middle", "Dependencies: SCOPE-5", "",
+      "[SCOPE-5] Root", "Dependencies: none", "",
+    ].join("\n"));
+    const r = run(wd, ["sync-scopes", "--json"], { STELOW_STATEDIR: statedir });
+    expect(r.status).toBe(0);
+    const batches = JSON.parse(r.stdout).parallelBatch;
+    expect(batches).toEqual([["scope-5"], ["scope-4"], ["scope-1", "scope-2"], ["scope-3"]]);
+    const tracking = JSON.parse(readFileSync(join(wd.dir, "stelow.json"), "utf8"));
+    expect(tracking.workflows[0].parallelBatch).toEqual(batches);
+  });
+
+  it("puts independent scopes in one level and keeps the no-op reply's batch current", () => {
+    // Bug it catches: the idempotent early-return path answering with a batch
+    // key that is absent (or stale) from tracking, so a host reading the
+    // second call gets [] and concludes nothing can run concurrently.
+    const { wd, statedir } = seedWithSpec("sync-batch-indep");
+    const env = { STELOW_STATEDIR: statedir };
+    const first = JSON.parse(run(wd, ["sync-scopes", "--json"], env).stdout);
+    // SPEC's scope-1 blocks scope-2, so scope-1 stands alone at level 0.
+    expect(first.parallelBatch).toEqual([["scope-1"], ["scope-2"]]);
+    const second = JSON.parse(run(wd, ["sync-scopes", "--json"], env).stdout);
+    expect(second.synced).toBe(0);
+    expect(second.parallelBatch).toEqual([["scope-1"], ["scope-2"]]);
   });
 
   it("is idempotent on second run", () => {
@@ -672,6 +712,28 @@ describe("scope", () => {
     const rework = after.find((s: any) => s.source === "audit-gap");
     expect(rework).toMatchObject({ id: "scope-4", status: "in-progress", gap: "late gap" });
     expect(after.find((s: any) => s.id === "scope-3" && !s.source)).toMatchObject({ name: "Third" });
+  });
+
+  it("keeps a rework scope's blockedBy when deriving levels (overlay ids are new)", () => {
+    // The bug this catches: the overlay merge appends/renumbers an audit-gap
+    // scope AFTER the cycle guard computed `ids`. Deriving levels from that
+    // stale set dropped the rework's blockedBy, so it landed at level 0 —
+    // dispatchable in parallel with the scope it was a rework OF.
+    const { wd, statedir } = seedWithCustomSpec("sync-rework-level", scope(1, "None") + "\n" + scope(2, "SCOPE-1"));
+    const env = { STELOW_STATEDIR: statedir };
+    expect(run(wd, ["sync-scopes", "--json"], env).status).toBe(0);
+    const trackingPath = join(wd.dir, "stelow.json");
+    const tracking = JSON.parse(readFileSync(trackingPath, "utf8"));
+    // Rework of scope-2 depends on scope-2 → it belongs at level 2, not level 0.
+    tracking.workflows[0].scopes.push({
+      id: "scope-3", name: "Rework", status: "pending", source: "audit-gap", blockedBy: ["scope-2"], tasks: [],
+    });
+    writeFileSync(trackingPath, JSON.stringify(tracking));
+    const r = run(wd, ["sync-scopes", "--json"], env);
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout).parallelBatch).toEqual([["scope-1"], ["scope-2"], ["scope-3"]]);
+    const stored = JSON.parse(readFileSync(trackingPath, "utf8")).workflows[0];
+    expect(stored.parallelBatch).toEqual([["scope-1"], ["scope-2"], ["scope-3"]]);
   });
 });
 
