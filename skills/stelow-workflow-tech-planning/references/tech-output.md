@@ -118,6 +118,24 @@ Critical Initial Spikes (if applicable) + Main Functional Scopes.
 ### 2. High-Level Sequence of Identified Scopes
 Each scope with justification based on sequencing strategy and principles.
 
+**State the dependency levels, not just a flat order.** Group the scopes the
+way `Dependencies:` actually forces them: level 0 is what nothing blocks,
+level 1 is what only level 0 unblocks, and so on. That grouping is the plan's
+batch answer, and `scripts/stelow sync-scopes` derives the same thing into
+`wf.parallelBatch` from the `[SCOPE-N]` blocks — so the prose and the tracked
+state cannot drift. Do **not** call a level "safe to parallelize": dependencies
+allow it, and whether to fan out is gated at execution by file cohesion and
+review capacity, both of which the plan cannot know.
+
+```
+Level 0 (no dependencies)     : SCOPE-1
+Level 1 (unblocked by level 0): SCOPE-2, SCOPE-3
+Level 2 (unblocked by level 1): SCOPE-4
+```
+
+A level with one scope is normal and needs no apology — the honest plan says
+so instead of inventing independence to fill a batch.
+
 ### 3. Detailed Development Sequence per Scope
 
 For each scope, open with a machine block the tracker parses (see

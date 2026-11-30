@@ -3,6 +3,49 @@
 All notable changes to this project are documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.88.11-alpha] - 2026-11-30
+
+### Added
+
+- **The parallel batch is derived, not hand-read.** `sync-scopes` now writes
+  `wf.parallelBatch`: one entry per dependency level of the plan's `blockedBy`
+  graph, each level unblocked by the entries before it. Levels are computed by
+  topological ascent (a plan may number a dependency root `SCOPE-5`), and they
+  are the only legal batch source — a batch mixing two levels would dispatch a
+  scope before its dependency closed. It answers *what could be ready
+  together*, never *what is safe to fan out*: file cohesion and review capacity
+  are still gated at the execution stage. Two integration tests pin the level
+  arithmetic and the idempotent path (whose reply used to omit the key, so a
+  host's second read looked like "nothing is parallelizable").
+- **The plan states its levels.** `spec-tech` §2 now groups scopes by the level
+  their `Dependencies:` forces instead of only listing a flat order, and states
+  them as dependency levels — not as an independence claim the planner cannot
+  verify.
+
+### Fixed
+
+- **The plan-time ripwire check never ran.** `scope-generation.md` called
+  `ripwire --plan-lanes --brief=…` with no directory argument, so the binary
+  exited 1 every time and the `||` fallback printed a warning that read like
+  "no collisions found". It now passes `.`, is guarded by `command -v`, builds
+  the brief from the `[SCOPE-N]` blocks, and says plainly when no landing order
+  was computed. Its role is now stated against the derived batches instead of
+  competing with them: `blockedBy` gates dispatch, `--plan-lanes` adds the
+  file-level collisions `blockedBy` cannot see.
+- **Co-Coder portability table.** The `2.10×` speedup / `−28%` cost row was the
+  CodeProjectEval (GPT-5 Mini) result attached to the DevEval pass rate; DevEval
+  is `1.81×` / `−28%`. The dependency-dense benchmark (20.1% → 34.1%, `2.10×`,
+  `−35%`) is now quoted with its own numbers.
+
+### Changed
+
+- The evidence row for CAID names arXiv v2 as the source of `+25.6/+14.7pp` and
+  records that the v1 preprint said `+26.7/+14.3pp`, so a reader who checks the
+  abstract against a stale citation knows why the two disagree.
+- `docs/cli.md`, the helper's `schema sync-scopes` output and the RFC's
+  shipped/parked split now carry `parallelBatch`; the RFC's G2 gate reads it
+  instead of "≥3 DAG-independent scopes in the batch" as a hand-counted fact.
+
 ## [0.88.10-alpha] - 2026-11-16
 
 ### Added

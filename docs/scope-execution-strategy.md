@@ -76,13 +76,23 @@ AT scope-execution end
 ## Pipeline
 
 ```
-PLAN     spec-tech.md: scope has [TARGET_FILES] block
-            ↓ parsed into wf.scopes[i].target_files + scope-contract.json
+PLAN     spec-tech.md: scope has [TARGET_FILES] block + Dependencies:
+            ↓ parsed into wf.scopes[i].targetFiles (sync-scopes)
+            ↓ + wf.parallelBatch: one entry per dependency LEVEL
 
 DISPATCH parallel scope dispatch decision (matrix above)
-            ┌─ disjoint target_files → parallel OK
+            ┌─ any level of parallelBatch → the only legal batch source
+            ├─ disjoint target_files → parallel OK
             ├─ intersect target_files → acquire locks → parallel OR sequential
             └─ no target_files → sequential only
+```
+
+The plan authors dependencies; the level grouping is derived by
+`scripts/stelow sync-scopes` (cycle-refusing, so a batch can never contain a
+scope waiting on another in the same batch). A host that reads the plan prose
+instead of `wf.parallelBatch` is back to guessing, which is the failure mode
+`ripwire --plan-lanes` and Co-Coder's cohesion partitioning both exist to
+avoid.
 
 PREVENT  Step 3c: acquire locks (atomic ln, sha1, TTL 30min)
             ┌─ lock free → acquire

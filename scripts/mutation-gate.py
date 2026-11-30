@@ -140,6 +140,13 @@ MUTANTS = [
         "test": "tests/integration/transitions-generator.test.ts",
         "file": "scripts/generate-transitions.py",
     },
+    {
+        "id": "parallel-batch-flattened",
+        "rule": "parallelBatch groups scopes by dependency LEVEL, never into one flat batch",
+        "find": "    value = 0 if not deps else 1 + max(level(d) for d in deps)",
+        "replace": "    value = 0",
+        "test": "tests/integration/stelow-cli-commands.test.ts",
+    },
 ]
 
 

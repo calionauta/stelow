@@ -10,7 +10,13 @@
 > (`sync-scopes`), cymbal transitive-disjointness check before parallel
 > dispatch, parent-owned test-gated merge, pre-change regression baseline,
 > and the measurement mirror (`started_at/finished_at/duration_s/baseline`
-> + host-reported `cost`). Still parked (see §5; epic #15 closed pending
+> + host-reported `cost`).
+> Shipped later: `sync-scopes` derives `wf.parallelBatch` — the dependency
+> levels a host may dispatch from — so G2's "≥3 DAG-independent scopes" is a
+> computed fact instead of a hand-read one. Plan-time validation also states
+> its levels and runs `ripwire --plan-lanes` correctly (it previously called
+> ripwire with no directory, so the check silently never ran).
+> Still parked (see §5; epic #15 closed pending
 > measurement): schema
 > worktree-binding fields, G4 hub-first sequencing, CLI in-flight fields,
 > host mechanics (per-scope workers, G6 attention cap), and measured
@@ -47,8 +53,10 @@ merging (out of scope, per `scope-execution-strategy.md`).
 
 - **G1 — Exploration breadth.** Wide exploration (count 4–5) + production quality only. Narrower runs keep the sequential default:
   overhead dominates short critical paths.
-- **G2 — Batch size.** ≥3 DAG-independent scopes in the batch. With 1–2
-  independent scopes the sequential path wins on overhead alone.
+- **G2 — Batch size.** ≥3 scopes at the same dependency level. With 1–2
+  independent scopes the sequential path wins on overhead alone. The level
+  comes from `wf.parallelBatch` (`sync-scopes`), never from reading the plan
+  by hand.
 - **G3 — Verified disjointness.** Transitive-closure disjointness over
   `target_files`, computed via cymbal `refs` + `impact` (code, tests,
   fixtures, config) — **not** `target_files` set intersection, which is

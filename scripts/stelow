@@ -1489,8 +1489,8 @@ commands = {
     "usage": "stelow sync-scopes [--name <workflow>] [--json]",
     "flags": ["--name", "--json"],
     "env": ["STELOW_STATEDIR"],
-    "exit_codes": {"0": "synced or nothing-to-do (idempotent no-op)", "1": "unreadable state", "2": "usage or ambiguous workflow"},
-    "output": "text summary or {synced, specTechFile, dirHash} with --json",
+    "exit_codes": {"0": "synced or nothing-to-do (idempotent no-op)", "1": "unreadable state or blockedBy cycle", "2": "usage or ambiguous workflow"},
+    "output": "text summary or {synced, specTechFile, dirHash, parallelBatch} with --json",
   },
   "scope": {
     "usage": "stelow scope start|done|seed-tasks --scope <id> [--name <workflow>] [--iteration <n>] [--actual-files <a,b>] [--tasks <json>] [--start-sha <sha>] [--json]",
@@ -1819,7 +1819,7 @@ latest = files[-1]
 if workflow.get("scopes") and workflow.get("specTechFile") == latest:
     msg = f"scopes already in sync with {latest}"
     if want_json:
-        print(json.dumps({"synced": 0, "specTechFile": latest, "dirHash": dirhash, "note": msg}))
+        print(json.dumps({"synced": 0, "specTechFile": latest, "dirHash": dirhash, "parallelBatch": workflow.get("parallelBatch", []), "note": msg}))
     else:
         print(f"sync-scopes: {msg}")
     sys.exit(0)
@@ -1950,6 +1950,33 @@ for old in previous:
             current.setdefault("tasks", []).extend([t for t in kept if t.get("id") not in have])
             current["discovered_tasks_count"] = sum(1 for t in current["tasks"] if isinstance(t, dict) and t.get("source") == "discovered")
 workflow["scopes"] = scopes
+# --- parallel batches (derived, never authored) -----------------------------
+# One entry per dependency LEVEL: each holds the scopes whose blockedBy the
+# earlier levels satisfy. Levels are the only correct batch unit — a batch
+# mixing levels would dispatch a scope before its dependency closed. Computed
+# after the overlay merge so a rehoused rework scope lands in its own level.
+# Concurrent dispatch of a level is still gated at the execution stage
+# (exploration width, target_files disjointness, review capacity): this array
+# answers "what could be ready together", never "what is safe to fan out".
+final_adj = {s["id"]: [d for d in (s.get("blockedBy") or []) if d in ids] for s in scopes}
+level_of: dict = {}
+visiting: set = set()
+def level(sid):
+    if sid in level_of:
+        return level_of[sid]
+    if sid in visiting:
+        return 0  # cycles are refused above; belt-and-braces against a stall
+    visiting.add(sid)
+    deps = final_adj.get(sid) or []
+    value = 0 if not deps else 1 + max(level(d) for d in deps)
+    visiting.discard(sid)
+    level_of[sid] = value
+    return value
+for sid in list(final_adj):
+    level(sid)
+batches = [sorted([s for s in level_of if level_of[s] == depth], key=_num)
+           for depth in sorted(set(level_of.values()))]
+workflow["parallelBatch"] = batches
 workflow["specTechFile"] = latest
 workflow["updated"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
 fd, temporary = tempfile.mkstemp(prefix=".stelow.", dir=root)
@@ -1962,9 +1989,10 @@ finally:
         try: os.unlink(temporary)
         except Exception: pass
 if want_json:
-    print(json.dumps({"synced": len(scopes), "specTechFile": latest, "dirHash": dirhash}))
+    print(json.dumps({"synced": len(scopes), "specTechFile": latest, "dirHash": dirhash, "parallelBatch": batches}))
 else:
     print(f"sync-scopes: synced {len(scopes)} scopes from {latest}")
+    print("parallelBatch: " + " | ".join(", ".join(b) for b in batches))
 PY
 }
 
