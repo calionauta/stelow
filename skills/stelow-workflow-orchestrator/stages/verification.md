@@ -45,7 +45,7 @@ SCOPE_COUNT=$(ls .stelow/{YYYY-MM-DD}/{_dir}/plans/scopes/*.md 2>/dev/null | wc 
 | `experimental` | ✅ Run | ✅ Light (single reviewer) | ✅ Static a11y/lint | ✅ Quick Tier | ✅ Run | ✅ Light (skip Thermo-Nuclear) | ✅ Run |
 
 **Rationale (per row):**
-- **Production code-review:** Parallel reviewers + Thermo-Nuclear when risk warrants it. Quality floor + maximum depth.
+- **Production code-review:** Parallel reviewers + Thermo-Nuclear when risk warrants it. Quality floor + maximum depth. **Why parallel here and not in implementation:** reviewers are the role that keeps paying as the team grows, while implementers and verifiers plateau beyond four workers — and *diverse* lenses beat more identical ones (2 diverse agents match 16 homogeneous). Fan out the reviewer's angle, never the worker's count. Verification is also the real ceiling: high-effort single review still accepted 45–51% of wrong patches, which is why reviewers stack rather than substitute for the acceptance contract.
 - **Experimental code-review:** A single fresh-context reviewer runs the standard check. Not skipped — quality floor. Probes only.
 - **Production ui-quality:** Live Site mode opens a real browser for contrast, keyboard, screen reader audit; codebase mode adds semantic correctness checks (AccessGuru 2025: ~84% violation score decrease from HTML-source analysis).
 - **Experimental ui-quality:** Static a11y/lint catches syntactic WCAG violations (~40%, Deque 2026) without a browser.

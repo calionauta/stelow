@@ -713,6 +713,28 @@ describe("scope", () => {
     expect(rework).toMatchObject({ id: "scope-4", status: "in-progress", gap: "late gap" });
     expect(after.find((s: any) => s.id === "scope-3" && !s.source)).toMatchObject({ name: "Third" });
   });
+
+  it("keeps a rework scope's blockedBy when deriving levels (overlay ids are new)", () => {
+    // The bug this catches: the overlay merge appends/renumbers an audit-gap
+    // scope AFTER the cycle guard computed `ids`. Deriving levels from that
+    // stale set dropped the rework's blockedBy, so it landed at level 0 —
+    // dispatchable in parallel with the scope it was a rework OF.
+    const { wd, statedir } = seedWithCustomSpec("sync-rework-level", scope(1, "None") + "\n" + scope(2, "SCOPE-1"));
+    const env = { STELOW_STATEDIR: statedir };
+    expect(run(wd, ["sync-scopes", "--json"], env).status).toBe(0);
+    const trackingPath = join(wd.dir, "stelow.json");
+    const tracking = JSON.parse(readFileSync(trackingPath, "utf8"));
+    // Rework of scope-2 depends on scope-2 → it belongs at level 2, not level 0.
+    tracking.workflows[0].scopes.push({
+      id: "scope-3", name: "Rework", status: "pending", source: "audit-gap", blockedBy: ["scope-2"], tasks: [],
+    });
+    writeFileSync(trackingPath, JSON.stringify(tracking));
+    const r = run(wd, ["sync-scopes", "--json"], env);
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout).parallelBatch).toEqual([["scope-1"], ["scope-2"], ["scope-3"]]);
+    const stored = JSON.parse(readFileSync(trackingPath, "utf8")).workflows[0];
+    expect(stored.parallelBatch).toEqual([["scope-1"], ["scope-2"], ["scope-3"]]);
+  });
 });
 
 // ---------------------------------------------------------------------------

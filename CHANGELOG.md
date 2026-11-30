@@ -7,6 +7,16 @@ All notable changes to this project are documented in this file, following
 
 ### Added
 
+- **The evidence register now says what actually pays.** Five primary sources
+  added after verifying the abstracts, and the framing changed with them: the
+  win is **self-checking and fresh context** — parallelism is only how you buy
+  them. The isolating study (Nov 2026) measures parallel subagents at **1–5pp
+  for up to 3.8× cost**, most of it recovered by one sentence telling a single
+  agent to probe the reference program first. Supporting rows: planners keep
+  improving with team size while implementers and verifiers plateau past four
+  workers; 2 diverse agents match 16 homogeneous ones; high-effort review still
+  accepted ≥45% of wrong patches; and bug-hunting resolves 4.7% with the
+  difficulty in discovery, not repair.
 - **The parallel batch is derived, not hand-read.** `sync-scopes` now writes
   `wf.parallelBatch`: one entry per dependency level of the plan's `blockedBy`
   graph, each level unblocked by the entries before it. Levels are computed by
@@ -24,6 +34,28 @@ All notable changes to this project are documented in this file, following
 
 ### Fixed
 
+- **A host whose helper predates `parallelBatch` would have looped.** Skills and
+  the helper do not always ship together: a host can sync the new executor text
+  while still vendoring an older `scripts/stelow` that cannot write the field.
+  The executor now says what to do when the field is absent — fall back to the
+  `blockedBy` graph — instead of "run `sync-scopes` first", which on such a host
+  never terminates.
+- **`sync-scopes` exit-code doc overstated exit 1.** Unreadable tracking warns
+  and exits 0 (state unchanged); only a `blockedBy` cycle exits 1. Corrected in
+  the helper's own `schema` output, which is what a host reads.
+- **A rework scope could be dispatched in parallel with the scope it reworked.**
+  The `blockedBy` level derivation read the id set computed *before* the overlay
+  merge, but that merge appends a host-created `audit-gap` scope — or renumbers
+  it onto a fresh id. Deriving from the stale set silently dropped the rework's
+  dependencies, putting it at level 0. Levels are now derived from the final
+  scope list, after the merge, and the derivation is a single function called
+  from both paths.
+- **The idempotent reply hid host-created scopes.** When scopes were already in
+  sync, `sync-scopes` echoed the *stored* `parallelBatch`, so a rework scope
+  appended since the last sync had no level until the spec itself changed —
+  invisible to a dispatcher reading the reply. The reply now re-derives and
+  persists when it differs. (Both bugs were caught by the new regression test
+  before they shipped.)
 - **The plan-time ripwire check never ran.** `scope-generation.md` called
   `ripwire --plan-lanes --brief=…` with no directory argument, so the binary
   exited 1 every time and the `||` fallback printed a warning that read like
@@ -42,6 +74,22 @@ All notable changes to this project are documented in this file, following
 - The evidence row for CAID names arXiv v2 as the source of `+25.6/+14.7pp` and
   records that the v1 preprint said `+26.7/+14.3pp`, so a reader who checks the
   abstract against a stale citation knows why the two disagree.
+- **Two provenance corrections to the existing register.** The CooperBench
+  `68.6% → 46.5% → 30.0%` ladder is a project *blog* figure, not in the paper —
+  the paper's own abstract reports the 30% penalty without the ladder, so it is
+  now labeled as such. The `clawRxiv 2604.00736` coefficients were quoted with
+  false precision; the row now marks the source as an unrefereed preprint with
+  unverified constants. Also fixed a leftover `2.10×` attached to the DevEval
+  pass rate in the evidence prose paragraph (the row had been corrected, the
+  paragraph had not).
+- **G4 and G6 stopped being arguments.** G4 (hub files first) graduates from
+  parked: dependency-dense work is the measured failure case. G6 (attention
+  cap) keeps its default of 2 and gains the number behind it — ≥45% wrong-patch
+  acceptance even at high review effort.
+- `types/stages.ts` mirrors the tracking shapes it was silently missing
+  (`WorkflowScope`, `ParallelBatch`). It deliberately does **not** re-derive the
+  batch: the CLI is the only computer, hosts only read, so there is no second
+  implementation to drift.
 - `docs/cli.md`, the helper's `schema sync-scopes` output and the RFC's
   shipped/parked split now carry `parallelBatch`; the RFC's G2 gate reads it
   instead of "≥3 DAG-independent scopes in the batch" as a hand-counted fact.

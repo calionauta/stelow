@@ -167,6 +167,50 @@ export interface StageState {
   history: StageHistoryEntry[];
 }
 
+/**
+ * Tracking mirror of `stelow.schema.json#/definitions/scope` — the fields the
+ * helper reads and writes in `stelow.json`. Optional everywhere: the schema
+ * declares no `required` list, so a scope written by an older helper (or by a
+ * host) may carry only some of them.
+ *
+ * This is a MIRROR, not an implementation. `scripts/stelow` derives
+ * `wf.parallelBatch` from `blockedBy`; nothing here re-derives it. A second
+ * implementation of the same arithmetic is a second source of truth, and those
+ * drift — the CLI is the only computer of the batch, hosts only read it.
+ */
+export interface WorkflowScope {
+  /** `scope-N`. */
+  id: string;
+  name?: string;
+  type?: string;
+  status?: "pending" | "in-progress" | "blocked" | "done" | "completed" | "skipped" | "failed" | "escalated";
+  /** Ids this scope waits for; the ONLY authored dependency input. */
+  blockedBy?: string[];
+  targetFiles?: string[];
+  maxIterations?: number;
+  iteration?: number;
+  started_at?: string;
+  actual_files?: string[];
+  tasks?: unknown[];
+  record?: unknown;
+  /** `audit-gap` marks a rework scope the host created from an escalated gap. */
+  source?: string;
+}
+
+/**
+ * `wf.parallelBatch` — derived by `stelow sync-scopes`, never authored.
+ *
+ * One inner array per dependency LEVEL: every scope in an entry has its
+ * `blockedBy` satisfied by the entries before it, so dispatching two entries
+ * at once can start a scope before its dependency closed. Empty when the
+ * tracker has no scopes, or when `sync-scopes` has never run.
+ *
+ * Levels answer what COULD be ready together. Whether a level is safe to fan
+ * out is gated at execution (file cohesion via `ripwire --plan-lanes`, review
+ * capacity) and is not encoded here.
+ */
+export type ParallelBatch = string[][];
+
 /** Frozen scope acceptance contract (mirrors stelow.schema.json#/definitions/scope-contract). */
 export interface ScopeContract {
   acceptance_criteria: string[];
