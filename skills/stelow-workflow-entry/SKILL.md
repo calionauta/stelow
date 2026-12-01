@@ -52,6 +52,32 @@ Classify the user's request into one of:
 If none of the above fits (or the user is ambiguous), ask once with
 `ask_user_question` before scaffolding state.md. Do not guess.
 
+### Research is a scope type, not an intent
+
+`investigate` means the *whole task* is exploratory — it earns a short route
+(`triage → select → setup → context → audit`) and produces no scopes. A task
+that is genuinely "implement X" but needs research **first** is not this intent:
+reclassifying it would skip shape, scope, planning and execution, which are
+exactly the stages that research is supposed to feed.
+
+That research belongs to a **`spike` scope** inside the normal route
+(`stelow-workflow-tech-planning` → `scopes-and-sequencing.md`). It carries a
+Done Criterion, it `blockedBy`-gates the feature scopes that consume it, and it
+is executed as recon + research with consolidated findings. Prefer a spike over
+an intent change whenever the task has commit intent.
+
+The reclassification is still legal when the discovery is total — the task turned
+out to have no build in it. Then record it:
+
+```bash
+# state.md: intent: feature -> investigate, then verify the route moved
+sed -i 's/^intent: *feature$/intent: investigate/' "$STELOW_STATE"
+stelow next --json    # forward must now be `audit`, not `shape`
+```
+
+Log the reason to `session.log`. A silent intent edit is an unlogged reslice, and
+the audit can no longer tell a designed route from an abandoned one.
+
 ## Scaffold state.md
 
 Once intent is locked:

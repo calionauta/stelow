@@ -3,6 +3,38 @@
 All notable changes to this project are documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.88.12-alpha] - 2026-12-01
+
+### Added
+
+- **The entry skill says where research belongs.** A task that is "implement X
+  but I need to research first" has no named home today, and the two obvious
+  moves are both wrong: reclassifying to `investigate` skips shape, scope and
+  planning — the stages the research exists to feed — and doing research inside
+  a feature scope leaves it untracked. The entry skill now states that research
+  with commit intent is a **`spike` scope** (typed, `blockedBy`-gated, executed
+  as recon + research), and that reclassification is legal only when the task
+  turned out to have no build in it, with the `session.log` receipt and a
+  `stelow next --json` check that the route actually moved.
+
+### Fixed
+
+- **The `investigate` track ran the full strategic-context fan-out for nothing.**
+  That route is `triage → select → setup → context → audit`, so the 5 strategic
+  approaches and 8 domain libraries have no Shape, Scope or Planning downstream
+  to consume them — yet `context` gated only on `quality` and `review_mode`.
+  The pre-check already had a reduced-ask path for `refactor`/`bugfix`; an
+  investigative route now skips the matrix outright and delivers the
+  investigation as the artifact the closing audit evaluates.
+- **The audit playbook assumed implementation on every route.** It instructed
+  the reader to pass `spec-tech_v{N}.md`, which an `investigate` workflow never
+  produces: the critique would grade every criterion as failed against work that
+  was never in scope, and a review mode without gates has no approver to catch
+  it. The playbook now branches on intent first — implementation routes keep the
+  workflow audit, the investigative route uses the critique skill's Context
+  mode (directory/URL source of truth), with the `audit-trail build --strict`
+  receipt still mandatory on both.
+
 ## [0.88.11-alpha] - 2026-11-30
 
 ### Added
