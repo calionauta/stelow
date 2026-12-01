@@ -5,6 +5,25 @@
 
 Delegates to standalone skill `stelow-workflow-execution-critique`:
 
+**Which audit does this route need?** Decide from `state.md` intent before
+reading any input — the `investigate` track has no implementation to critique:
+
+| Intent | Audit | Source of truth |
+|---|---|---|
+| `feature`, `new-product`, `bugfix`, `refactor` | **Workflow audit** (steps 1–4 below) | `spec-tech_v{N}.md` scopes + verification evidence |
+| `investigate` | **Context audit** — pass the investigation directory/URL as input | what the investigation produced (findings, evidence, recommendation) |
+
+On the `investigate` track there is no `spec-tech`, no verification run and no
+code diff, so steps 1–3 below have nothing to read: passing a missing
+`spec-tech_v*.md` is how the new-product audit reports every criterion as failed
+against work that was never in scope. Use the Context mode (`dir/URL` source of
+truth), evaluate what the investigation actually delivered, and skip the
+implementation criteria rather than marking them unmet. The `audit-trail
+build --strict` receipt still runs — it is the deterministic record that the
+audit happened.
+
+For implementation routes:
+
 1. Read the `stelow-workflow-execution-critique` skill for full instructions
 2. Pass path to the most recent `spec-tech_v{N}.md` as input (find by glob:
    `.stelow/{YYYY-MM-DD}/{_dir}/plans/spec-tech_v*.md`, pick highest N)
