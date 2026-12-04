@@ -500,4 +500,98 @@ describe("mode-skipped gate refusals", () => {
     expect(gate.status).not.toBe(0);
     expect(gate.stderr).toContain("advance directly to audit instead");
   });
+
+  // The redirect is a route PROJECTION: it exists only while the skipped stage
+  // sits on the current route. A `bugfix` card refuses `plan-gate` too, and
+  // there the successor used to be printed as the placeholder "(the stage
+  // after it)" — a refusal telling the reader to advance to a sentence. Every
+  // exit a refusal names must be a move `advance` accepts from that stage.
+  it("names an exit the current stage can take, never a placeholder", () => {
+    const dir = gitRepo();
+    const env = { STELOW_TRANSITIONS: TRANSITIONS };
+    const legal = (stateDir: string): string[] =>
+      (JSON.parse(run(["next", "--json"], dir, { ...env, STELOW_STATEDIR: stateDir }).stdout) as { allowed: string[] }).allowed;
+
+    for (const [stage, candidate] of [
+      ["triage", "plan-gate"],
+      ["setup", "plan-gate"],
+      ["shape", "diff-gate"],
+      // `gate`: the candidate's own route successor (`execution`) is NOT a legal
+      // move from here, so the old redirect named a second refusal. The refusal
+      // must name a door THIS stage has.
+      ["gate", "plan-gate"],
+    ] as const) {
+      const stateDir = makeStateDir(dir, stage, "Auto");
+      const r = run(["advance", candidate, "--dry-run"], dir, { ...env, STELOW_STATEDIR: stateDir });
+      expect(r.status, `${stage} -> ${candidate}`).not.toBe(0);
+      expect(r.stderr).not.toContain("the stage after it");
+      // A door, not a list: each card here has one legal forward move, so
+      // falling back to the legal set would leave the reader to pick it out.
+      // The named stage must also be one `advance` accepts from THIS stage.
+      const named = /advance directly to ([a-z-]+) instead/.exec(r.stderr)?.[1];
+      expect(named, `${stage} -> ${candidate} names a door: ${r.stderr}`).toBeTruthy();
+      expect(legal(stateDir), `${stage} -> ${candidate} names ${named}`).toContain(named);
+    }
+  });
+
+  // The sweep above seeds `intent: feature`, whose `gate` forward set has ONE
+  // entry — so a multi-target FALLBACK went unseen. The sweep's cells all take
+  // the redirect path, where the successor is a single stage; the fallback path
+  // only fires when the candidate is off the card's route. `investigate` has no
+  // `plan-gate`, so the successor is empty and the projection decides, and
+  // `transitions.md` declares TWO `next` targets for `gate`
+  // (`scope, execution`). Capturing both printed the door across two lines and
+  // `grep -qx` matched the multi-line pattern, so a refusal naming no single
+  // move shipped. This is the shape the entry skill's own reclassification
+  // produces: a `feature` card at `gate`, then `intent: investigate`.
+  it("names one door when the forward projection declares several", () => {
+    const dir = gitRepo();
+    const env = { STELOW_TRANSITIONS: TRANSITIONS };
+    const stateDir = makeStateDir(dir, "gate", "Auto", "Core", "investigate");
+    const next = JSON.parse(run(["next", "--json"], dir, { ...env, STELOW_STATEDIR: stateDir }).stdout) as {
+      allowed: string[];
+      forward: string[];
+    };
+    // Guard the fixture: a single-target projection here and this cell proves
+    // nothing the sweep above does not already cover.
+    expect(next.forward.length, `gate's forward projection declares several: ${next.forward}`).toBeGreaterThan(1);
+
+    const r = run(["advance", "plan-gate", "--dry-run"], dir, { ...env, STELOW_STATEDIR: stateDir });
+    expect(r.status).not.toBe(0);
+    expect(r.stderr.trimEnd().split("\n"), `names one move: ${r.stderr}`).toHaveLength(1);
+    const named = /advance directly to ([a-z-]+) instead/.exec(r.stderr)?.[1];
+    expect(named, `names a door: ${r.stderr}`).toBeTruthy();
+    expect(next.allowed, `names ${named}`).toContain(named);
+  });
+
+  // `investigate` ends at `audit`: there is no stage after it, so the sweep
+  // above never touches the cell where `allowed` is EMPTY. There the fallback
+  // clause printed "the legal moves are: " and stopped — a guard with no exit,
+  // the class this ticket exists to remove. The terminal case must name the
+  // move a finished card still has, and must never name an advance.
+  it("a terminal stage names its move instead of an empty legal set", () => {
+    const dir = gitRepo();
+    const env = { STELOW_TRANSITIONS: TRANSITIONS };
+    const stateDir = makeStateDir(dir, "audit", "Auto", "Core", "investigate");
+    expect(
+      (JSON.parse(run(["next", "--json"], dir, { ...env, STELOW_STATEDIR: stateDir }).stdout) as { allowed: string[] }).allowed,
+    ).toEqual([]);
+
+    // (a) a skipped stage refuses here too, and used to print the empty set.
+    const skipped = run(["advance", "plan-gate", "--dry-run"], dir, { ...env, STELOW_STATEDIR: stateDir });
+    expect(skipped.status).not.toBe(0);
+    expect(skipped.stderr).toContain("ends this route, so no advance exists");
+    expect(skipped.stderr).toContain("open a rework scope");
+    expect(skipped.stderr).not.toMatch(/legal moves are:\s*$/m);
+
+    // (b) the generic invalid-transition refusal carried `(allowed: )`.
+    const bogus = run(["advance", "gateway", "--dry-run"], dir, { ...env, STELOW_STATEDIR: stateDir });
+    expect(bogus.status).not.toBe(0);
+    expect(bogus.stderr).not.toMatch(/\(allowed:\s*\)/);
+    expect(bogus.stderr).toContain("ends this route, so no advance exists");
+
+    // (c) and it must not name an advance, which would itself be refused.
+    expect(skipped.stderr).not.toContain("advance directly to");
+    expect(bogus.stderr).not.toContain("advance directly to");
+  });
 });

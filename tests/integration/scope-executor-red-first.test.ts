@@ -142,7 +142,46 @@ describe("scope done exige Record red-first (strict)", () => {
     expect(r.stderr).toContain("red_proof");
     expect(r.stderr).toContain("freeze_sha");
     expect(r.stderr).toContain("baseline");
+    // The refusal names the write that actually flips this guard. `record` is
+    // a field, never a verb — `stelow scope done` admits start|done|seed-tasks
+    // only, so no `stelow record` is invented.
+    expect(r.stderr).toContain("scope.record in stelow.json");
+    expect(r.stderr).toContain("stelow scope done --scope scope-1");
     expect(statusOf(wd, "scope-1")).toBe("in-progress");
+  });
+
+  // The regression this pins: the sentence once sent the worker to write the
+  // markdown `## Record` section. Nothing parses that file — `_red_missing()`
+  // reads only `stelow.json`'s `scope.record` — so a worker who followed it
+  // re-ran and got the identical refusal, stuck. A message naming a dead exit
+  // satisfies "contains these two strings" just as well as a live one, so the
+  // assertions must run the exit rather than read the sentence.
+  it("names an exit that actually opens the guard, not the markdown Record", () => {
+    const { wd, statedir } = seedScopes(makeWorkdir(), "exec-red-live-exit", SPEC_SOLO);
+    const env = { STELOW_STATEDIR: statedir };
+    expect(run(wd, ["scope", "start", "--scope", "scope-1"], env).status).toBe(0);
+    expect(run(wd, ["scope", "done", "--scope", "scope-1"], env).status).toBe(1);
+
+    // Dead exit: the exact `## Record` block the old sentence described.
+    writeFileSync(
+      join(statedir, "iteration-state-scope-1.md"),
+      [
+        "# Iteration state — scope-1", "", "## Record", "",
+        "- verified: true",
+        "- red_proof: {failed_command: \"npm test\", exit_code: 1}",
+        "- freeze_sha: abc123",
+        "- baseline: {\"npm test\": 1}", "",
+      ].join("\n"),
+    );
+    const dead = run(wd, ["scope", "done", "--scope", "scope-1"], env);
+    expect(dead.status, "the markdown Record alone must not close the scope").toBe(1);
+    expect(dead.stderr).toContain("refuses close without red-first Record evidence");
+
+    // Live exit: the write the sentence names.
+    setScope(wd, "scope-1", (s) => { s["record"] = { ...FULL_RECORD }; });
+    const live = run(wd, ["scope", "done", "--scope", "scope-1"], env);
+    expect(live.status, live.stderr).toBe(0);
+    expect(statusOf(wd, "scope-1")).toBe("done");
   });
 
   it("recusa done sem Record algum em strict", () => {

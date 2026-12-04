@@ -50,7 +50,12 @@ MUTANTS = [
     {
         "id": "mode-skipped-gate-not-refused",
         "rule": "a stage that does not run in this review mode is refused with a redirect",
-        "find": '    die "$candidate is skipped in \'$review_mode\' review mode — advance directly to $redirect instead"',
+        # The door clause is computed once and emitted once, so this is the
+        # line every wording change above it leaves intact. An earlier anchor
+        # named a deleted line and left the gate matching 0 times, aborting the
+        # run; anchoring on one of two `die` clauses let a fallback shadow the
+        # mutation and survive. One emitter, one anchor.
+        "find": '      die "$candidate $reason — advance directly to $door instead"',
         "replace": '    :',
         "test": "tests/integration/stelow-advance-modes.test.ts",
     },

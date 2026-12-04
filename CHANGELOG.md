@@ -3,6 +3,87 @@
 All notable changes to this project are documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- **A transition refusal could tell the reader to advance to a sentence.** The
+  review-mode/skip refusal derives its redirect from the CANDIDATE's route
+  position, and a candidate off the current route has none — a `bugfix` or
+  `investigate` card refused `plan-gate` printed `advance directly to (the stage
+  after it) instead`. A guard with no exit is a bug in the methodology, not in
+  the host that shells out to it. The refusal now prints the successor only
+  after the same legality check `advance` applies to a legal move: the
+  successor first, then the card's own forward move, and the legal set only
+  when neither is walkable (`from 'triage' the legal moves are: select`).
+  `transition_facts redirect` returns an empty successor instead of the
+  placeholder, and the caller decides.
+- **The skip refusal named a door the machine refuses.**
+  `transition_facts redirect` derives the successor from the CANDIDATE's route
+  position, so a card that does not sit immediately before the skipped stage
+  got a successor it cannot reach: at `gate`, `plan-gate`'s successor is
+  `execution`, and `advance execution` from `gate` is refused
+  (`allowed: scope,shape`) by both the previous helper and this one. The
+  refusal now prefers the successor, falls back to the card's own forward move
+  when the successor is not walkable, and names the legal set only when
+  neither is — so the door it names is a move `advance` accepts, verified by
+  the same check.
+- **A refusal could name two stages at once.** The forward projection declares
+  several targets for some stages (`gate`: `scope, execution`; likewise
+  `context` and `verification`), and the fallback captured all of them, so the
+  refusal printed the door across two lines — `advance directly to scope` /
+  `execution instead` — naming no single move. The legality check passed it
+  because `grep -qx` matches a multi-line pattern. A door is now always exactly
+  one move, and it is checked with `grep -qxF` against the legal set. Reachable
+  with no intent edit through the entry skill's own reclassification: a
+  `feature` card at `gate` switched to `intent: investigate` has no `plan-gate`
+  on its route, so the successor is empty and the projection decides.
+- **The audit-trail `error` sentence said "no reason given" where a sibling verb
+  had the reason.** A stage the transitions reference has no section for makes
+  `transition_facts` exit silently, and `next`/`advance` synthesise
+  `no transition defined from stage '<x>'` afterwards; the probe saw only the
+  silence. It now synthesises the same sentence, and the message points at
+  `stelow next`, so the refusal never shrugs at a diagnosable state.
+- **The scope-close refusal named four JSON keys and a step number.** `stelow
+  scope done` refusing red-first evidence said
+  `record, red_proof, freeze_sha, baseline (see scope-executor Step 3e-bis)` — a
+  pointer to prose a worker may never have loaded, from the most repeated
+  refusal in the plugin's log. It now names the write that actually flips the
+  guard: fill `scope.record` in `stelow.json` (the step that mirrors the
+  markdown evidence into the tracking file) and re-run
+  `stelow scope done --scope <id>`. Nothing in `scripts/` parses the markdown
+  iteration-state file, so a `## Record` section alone leaves the guard shut —
+  naming it was a refusal that sent the worker straight back to itself. `record`
+  is a field of `scope.record`, never a verb — `scope done` admits
+  `start|done|seed-tasks` only.
+- **The audit-trail refusal named the unregistered files but no action.** The
+  door existed and the sentence omitted it: advancing the stage rebuilds the
+  `artifacts:` manifest from every file under the state dir, so the next
+  `stelow advance` registers them. `--strict` now says so, and says where a file
+  that should not ship belongs (outside the state dir).
+- **A refusal on a terminal stage named moves that do not exist.**
+  `investigate` ends at `audit`, where `stelow next` reports no legal move at
+  all, and the two sentences above assumed a forward move always exists: the
+  skip/policy refusal printed `the legal moves are: ` (empty set) and the
+  invalid-transition refusal printed `(allowed: )`, while `audit-trail
+  --strict` named an advance that would itself be refused. All three now name
+  the terminal case and the move a finished card still has — finish the card or
+  open a rework scope, and for `--strict`, register the file in `state.md`'s
+  `artifacts:` manifest.
+- **A failed probe was reported as a fact about the workflow.** Asking the
+  transition rule for the legal moves was guarded with
+  `if resolve_transition_context 2>/dev/null`, but that resolver ends in `die`
+  and `die` exits — the `if` never came back, so `audit-trail build`, `check`
+  and `path` failed SILENTLY (exit 1, no output) on any state the resolver
+  rejects, losing the diagnosis with them; the host renders that as
+  `unavailable` and the audit-trail gate goes dark. And because any failure of
+  the probe fell into the "terminal" branch, a `feature` card at `audit` was
+  told `This stage ends the workflow's route` when `stelow next` reports
+  `allowed: ['execution']`. The probe now runs in a subshell (one that resolves
+  and queries together, since the resolved stage only lives where it was set)
+  and carries three outcomes — advance, terminal, unresolved — with the
+  unresolved one reporting the resolver's own reason.
+
 ## [0.88.12-alpha] - 2026-12-01
 
 ### Added

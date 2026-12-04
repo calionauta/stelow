@@ -864,6 +864,12 @@ describe("audit-trail", () => {
   // but never registered would otherwise be missing from the receipt's links.
   it("--strict refuses unregistered workflow documents", () => {
     const { stateDir, env } = setup();
+    // Mid-route on purpose: `audit` ends the feature route too, and this test
+    // is about the advance sentence. The terminal case has its own test below.
+    writeFileSync(
+      join(stateDir, "state.md"),
+      readFileSync(join(stateDir, "state.md"), "utf8").replace("current_stage: audit", "current_stage: verification"),
+    );
     expect(run(wd, ["audit-trail", "build"], env).status).toBe(0);
     expect(readFileSync(join(stateDir, "audit-trail.md"), "utf8")).toContain("| Unregistered workflow files | 0 |");
     writeFileSync(join(stateDir, "lessons.md"), "# Lessons\n");
@@ -872,6 +878,10 @@ describe("audit-trail", () => {
     expect(strict.status).toBe(1);
     expect(strict.stderr).toContain("unregistered workflow documents or artifacts");
     expect(strict.stderr).toContain("lessons.md");
+    // The reader is told the move, not only the files: advancing registers
+    // every listed file as an artifact of the stage it leaves.
+    expect(strict.stderr).toContain("Advancing the workflow registers every file above");
+    expect(strict.stderr).toContain("stelow next");
     const strictJson = JSON.parse(run(wd, ["audit-trail", "build", "--strict", "--json"], env).stdout);
     expect(strictJson.ok).toBe(false);
     expect(strictJson.contract).toBe("v3");
@@ -888,6 +898,152 @@ describe("audit-trail", () => {
     writeFileSync(join(stateDir, "state.md"), state);
     expect(run(wd, ["audit-trail", "build", "--strict"], env).status).toBe(0);
     expect(run(wd, ["audit-trail", "check", "--strict"], env).status).toBe(0);
+  });
+
+  // The refusal's move is a route projection too. On a stage that ENDS its
+  // route (`investigate` ends at `audit`) there is no advance to take, so
+  // naming one sends the reader to a second refusal — the same guard-with-no-
+  // exit the sentence was added to remove. The remaining exit is the manifest
+  // itself, and it must be the one that works.
+  it("--strict at a terminal stage names the manifest, not an advance", () => {
+    const { stateDir, env } = setup();
+    const state = readFileSync(join(stateDir, "state.md"), "utf8").replace("intent: feature", "intent: investigate");
+    writeFileSync(join(stateDir, "state.md"), state);
+    writeFileSync(join(stateDir, "lessons.md"), "# Lessons\n");
+
+    const strict = run(wd, ["audit-trail", "build", "--strict"], env);
+    expect(strict.status).toBe(1);
+    expect(strict.stderr).toContain("lessons.md");
+    expect(strict.stderr).toContain("ends the workflow's route");
+    expect(strict.stderr).not.toContain("Advancing the workflow registers");
+
+    // Following the named exit opens the gate: the same `artifacts:` manifest
+    // an advance would have rebuilt.
+    const registered = state.replace(
+      "---\n# t",
+      `  - stage: audit\n    kind: document\n    label: lessons\n    path: .stelow/2026-09-16/sw-audit/lessons.md\n---\n# t`,
+    );
+    writeFileSync(join(stateDir, "state.md"), registered);
+    expect(run(wd, ["audit-trail", "build", "--strict"], env).status).toBe(0);
+  });
+
+  // "Terminal" means NO legal move, not "no FORWARD move". A feature card at
+  // `audit` cannot go forward but can rework to `execution`, and that rework
+  // rebuilds the manifest exactly as a forward advance does. Keying the
+  // sentence on the forward projection called that stage terminal and printed
+  // an exit that was more work than the advance it hid.
+  it("--strict keeps naming the advance where only a rework move exists", () => {
+    const { stateDir, env } = setup();
+    writeFileSync(join(stateDir, "lessons.md"), "# Lessons\n");
+    expect(
+      (JSON.parse(run(wd, ["next", "--json"], env).stdout) as { forward: string[] }).forward,
+    ).toEqual([]);
+
+    const strict = run(wd, ["audit-trail", "build", "--strict"], env);
+    expect(strict.status).toBe(1);
+    expect(strict.stderr).toContain("Advancing the workflow registers every file above");
+    expect(strict.stderr).not.toContain("ends the workflow's route");
+  });
+
+  // The regression this pins: asking the transition rule for the legal set used
+  // to be `if resolve_transition_context 2>/dev/null`. `resolve_transition_context`
+  // ends in `die`, and `die` exits, so the `if` never came back — `build`,
+  // `check` and `path` all failed SILENTLY (exit 1, no output) on any state the
+  // resolver rejects, and `audit-trail path` is a plain query the host forwards
+  // verbatim. It also made a failed probe indistinguishable from a terminal
+  // route. All three shapes below succeeded on the base commit and failed here.
+  it("still builds, checks and resolves the path when the transition context dies", () => {
+    const { stateDir, env } = setup();
+    // Strip review_mode: the resolver's own `die` fires.
+    writeFileSync(
+      join(stateDir, "state.md"),
+      readFileSync(join(stateDir, "state.md"), "utf8").replace("  review_mode: Auto\n", ""),
+    );
+    expect(readFileSync(join(stateDir, "state.md"), "utf8")).not.toContain("review_mode");
+    // The resolver really does refuse this state, with a diagnosis.
+    expect(run(wd, ["next", "--json"], env).status).not.toBe(0);
+
+    const build = run(wd, ["audit-trail", "build"], env);
+    expect(build.status, build.stderr).toBe(0);
+    expect(build.stdout.trim()).toMatch(/audit-trail\.md$/);
+    expect(existsSync(join(stateDir, "audit-trail.md"))).toBe(true);
+
+    const check = run(wd, ["audit-trail", "check"], env);
+    expect(check.status, check.stderr).toBe(0);
+    expect(check.stdout).toContain("audit-trail: PASS");
+
+    const path = run(wd, ["audit-trail", "path"], env);
+    expect(path.status, path.stderr).toBe(0);
+    expect(path.stdout.trim()).toMatch(/audit-trail\.md$/);
+  });
+
+  // …and with `--strict` the failure must be reported as itself, not as a fact
+  // about the route. A `feature` card at `audit` has a legal move (`execution`),
+  // so "This stage ends the workflow's route" is provably wrong here.
+  for (const [label, breakIt] of [
+    ["no review_mode", (s: string) => s.replace("  review_mode: Auto\n", "")],
+    ["unknown review_mode", (s: string) => s.replace("review_mode: Auto", "review_mode: Bogus Mode")],
+  ] as const) {
+    it(`--strict surfaces the resolver's reason on ${label}`, () => {
+      const { stateDir, env } = setup();
+      writeFileSync(join(stateDir, "lessons.md"), "# Lessons\n");
+      writeFileSync(
+        join(stateDir, "state.md"),
+        breakIt(readFileSync(join(stateDir, "state.md"), "utf8")),
+      );
+
+      const strict = run(wd, ["audit-trail", "build", "--strict"], env);
+      expect(strict.status).toBe(1);
+      expect(strict.stderr).toContain("Cannot tell which move applies");
+      expect(strict.stderr).toContain("the transition rule could not be asked");
+      expect(strict.stderr).not.toContain("ends the workflow's route");
+      // The real reason, verbatim from whichever speaker owns it.
+      expect(strict.stderr).toContain("review_mode");
+    });
+  }
+
+  it("--strict surfaces an unreadable transitions reference as itself", () => {
+    const { stateDir, env } = setup();
+    writeFileSync(join(stateDir, "lessons.md"), "# Lessons\n");
+    const strict = run(wd, ["audit-trail", "build", "--strict"], {
+      ...env,
+      STELOW_TRANSITIONS: join(wd.dir, "nope.md"),
+    });
+    expect(strict.status).toBe(1);
+    expect(strict.stderr).toContain("the transition rule could not be asked");
+    expect(strict.stderr).toContain("transitions reference not readable");
+    expect(strict.stderr).not.toContain("ends the workflow's route");
+
+    // The plain queries must not depend on it at all.
+    expect(run(wd, ["audit-trail", "path"], { ...env, STELOW_TRANSITIONS: join(wd.dir, "nope.md") }).status).toBe(0);
+  });
+
+  // A stage the reference has no section for is the shape where the resolver
+  // writes NOTHING to stderr: `transition_facts` exits 1 silently, and `next`
+  // and `advance` synthesise `no transition defined from stage '<x>'` afterwards.
+  // The probe pointed both calls at one file, so the `error` sentence printed
+  // "no reason given" while a sibling verb had the reason — the dead end this
+  // ticket removes, in a friendlier tone. The sentence must carry that reason.
+  it("--strict names the reason for a stage the reference does not define", () => {
+    const { stateDir, env } = setup();
+    writeFileSync(join(stateDir, "lessons.md"), "# Lessons\n");
+    writeFileSync(
+      join(stateDir, "state.md"),
+      readFileSync(join(stateDir, "state.md"), "utf8").replace(
+        /current_stage: \w+/,
+        "current_stage: gateway",
+      ).replace(/^stages:\n  \w+: in-progress$/m, "stages:\n  gateway: in-progress"),
+    );
+
+    const next = run(wd, ["next", "--json"], env);
+    expect(next.status).not.toBe(0);
+
+    const strict = run(wd, ["audit-trail", "build", "--strict"], env);
+    expect(strict.status).toBe(1);
+    expect(strict.stderr).toContain("the transition rule could not be asked");
+    expect(strict.stderr).not.toContain("no reason given");
+    // The same diagnosis `next` gives, not a shrug.
+    expect(strict.stderr).toContain("no transition defined from stage 'gateway'");
   });
 
   // Disposable Tier G drafts are worker-judged scratch, not deliverables:

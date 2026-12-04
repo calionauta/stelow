@@ -60,7 +60,14 @@ Every durable output the audit produced must be registered in `state.md` first. 
 CLI never digests its own output, so `audit-trail.md` itself stays out of the
 manifest — but any *other* unregistered workflow file is invisible to the
 receipt, and a host that completes through `--strict` will refuse until it is
-registered. Registering it is the fix; do not reword the manifest.
+registered. Registering it is the fix; do not reword the manifest. The refusal
+names the move: **advancing the stage** rebuilds the manifest from every file
+under the state dir, so the next `stelow advance` registers every listed file as
+an artifact of the stage being left. On a stage that ends its route (the
+`investigate` route ends at `audit`) there is no advance to take, so the
+manifest itself is the exit: add the file to `artifacts:` in `state.md`, the
+same block an advance would have rebuilt. A file that is not a deliverable
+belongs outside the state dir.
 
 **Standalone usage:** This skill can be invoked outside the workflow
 by calling `stelow-workflow-execution-critique` with any path, URL, or no input.
