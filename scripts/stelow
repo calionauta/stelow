@@ -440,7 +440,12 @@ if query == "redirect":
     absent = absent_stages(mode, knobs_from(args))
     if candidate not in absent:
         sys.exit(0)                      # not refused here
-    successor = "(the stage after it)"
+    # A successor only exists on a route that HAS the stage. Off the route (a
+    # `bugfix` card refused `plan-gate`) there is nothing to name, and the old
+    # "(the stage after it)" placeholder was printed as if it were one: the
+    # refusal told the reader to advance to a sentence. Empty means "none to
+    # name here", and the caller names the legal set instead.
+    successor = ""
     if candidate in route:
         idx = route.index(candidate)
         if idx + 1 < len(route):
@@ -637,6 +642,23 @@ PY
   printf '%s\n' "$allowed"
 }
 
+# The moves this stage can still make, as one clause a refusal prints.
+#
+# An EMPTY set is a TERMINAL stage, not a formatting accident: `investigate`
+# ends at `audit`, so there is no stage after it, no advance to redirect to and
+# no legal move to list. Printing the empty set gave the reader a refusal with
+# no exit — the exact guard-with-no-exit class this helper must not contain —
+# and the audit-trail refusal went further and named an advance that is refused
+# there. Name the case, and the one move a terminal card still has.
+legal_moves_clause() {
+  local moves="${1:-}" stage="$2"
+  if [ -z "$moves" ]; then
+    printf "none — '%s' ends this route, so no advance exists: finish the card, or record the gap and open a rework scope" "$stage"
+  else
+    printf '%s' "$(printf '%s\n' "$moves" | paste -sd, -)"
+  fi
+}
+
 do_advance() {
   local candidate="$1"
   [ -n "$candidate" ] || die "advance requires a <candidate> argument"
@@ -667,14 +689,44 @@ do_advance() {
   if [ -n "$redirect" ]; then
     redirect_kind="${redirect##*$'\t'}"
     redirect="${redirect%%$'\t'*}"
+    local reason
     if [ "$redirect_kind" = "policy" ]; then
-      die "$candidate does not run under this workflow's policy — advance directly to $redirect instead"
+      reason="does not run under this workflow's policy"
+    else
+      reason="is skipped in '$review_mode' review mode"
     fi
-    die "$candidate is skipped in '$review_mode' review mode — advance directly to $redirect instead"
+    # Every refusal names an exit THIS stage can take. A successor derived from
+    # the CANDIDATE's route position is unreachable whenever the card does not
+    # sit immediately before the skipped stage: at `gate`, `plan-gate`'s
+    # successor is `execution`, which `advance` refuses from there
+    # (`allowed: scope,shape`). Prefer the successor, then the card's own
+    # forward move, and keep whichever survives the same legality check
+    # `advance` applies — so the door named is always walkable.
+    #
+    # ONE door, never a set. When the fallback fires the projection can
+    # declare SEVERAL targets (`gate: scope, execution`; `context`;
+    # `verification`), and capturing all of them printed the door across two
+    # lines — a refusal naming no single move. `grep -qx` matched that
+    # multi-line pattern too, so the legality check below passed it. Take one
+    # target and require it to be legal, so the named stage is always walkable.
+    local door="$redirect"
+    if [ -z "$door" ] || ! printf '%s\n' "$allowed" | grep -qxF -- "$door"; then
+      local moves
+      moves=$(transition_facts forward "$current" "$intent" "$review_mode" \
+        "$TRANSITION_QUALITY" "$TRANSITION_EXPLORATION" "$TRANSITION_APPETITE" 2>/dev/null) || moves=""
+      door="${moves%%$'\n'*}"
+    fi
+    if [ -z "$door" ] || ! printf '%s\n' "$allowed" | grep -qxF -- "$door"; then
+      door=""
+    fi
+    if [ -n "$door" ]; then
+      die "$candidate $reason — advance directly to $door instead"
+    fi
+    die "$candidate $reason — from '$current' the legal moves are: $(legal_moves_clause "$allowed" "$current")"
   fi
 
   echo "$allowed" | grep -qx "$candidate" ||
-    die "invalid transition '$current' -> '$candidate' (allowed: $(echo "$allowed" | paste -sd, -))"
+    die "invalid transition '$current' -> '$candidate' (allowed: $(legal_moves_clause "$allowed" "$current"))"
 
   # pre-condition: required artifacts, resolved against the workflow's own
   # state dir first, then the repo root.
@@ -2401,9 +2453,20 @@ elif op == "done":
         return missing
     _missing = _red_missing()
     if _missing:
+        # The refusal names the step that actually flips this guard. The guard
+        # reads `stelow.json`'s `scope.record` and nothing parses the markdown
+        # iteration-state file, so a sentence sending the reader to write a
+        # `## Record` section sends them to a dead exit: they follow it, re-run,
+        # and get this identical message. The mirror is the step (records-and-
+        # tasks.md 3e-bis, "Wire into stelow.json"), and the markdown is where
+        # the evidence comes from, not what the guard reads.
         _msg = (f"'{scope_id}' refuses close without red-first Record evidence: "
-                f"{', '.join(_missing)} "
-                f"(see scope-executor Step 3e-bis; red_first={_red_first})")
+                f"{', '.join(_missing)}. "
+                f"Fill scope.record in stelow.json for '{scope_id}' "
+                f"(the markdown ## Record section of iteration-state-{scope_id}.md "
+                f"is where the evidence comes from; `#### 3e-bis` has the write), "
+                f"then re-run `stelow scope done --scope {scope_id}` "
+                f"(red_first={_red_first})")
         if _red_first == "strict":
             fail(_msg)
         elif _red_first == "advisory":
@@ -3076,9 +3139,56 @@ do_audit_trail() {
     case "$arg" in --json) json="1" ;; --strict) strict="1" ;; *) usage_error "audit-trail: unknown arg '$arg'" ;; esac
   done
   case "$action" in build|check|path) ;; *) usage_error "audit-trail requires build, check, or path" ;; esac
-  python3 - "$ROOT" "$STATEDIR" "$STATE" "$action" "$json" "$strict" <<'PY'
+  # Whether an advance exists from here is the transition graph's answer, not
+  # this projection's guess: ask the rule `advance` uses. A stage that ends the
+  # route (investigate ends at audit) has no move at all, and an advance named
+  # in the refusal would itself be refused — a refusal pointing at a refusal.
+  # The LEGAL SET, not the forward projection: a card at `audit` cannot move
+  # forward, but a rework move (`audit -> execution`) is a legal advance and it
+  # rebuilds the manifest exactly as a forward one does, so keying on `forward`
+  # would call that stage terminal and name the wrong exit.
+  #
+  # THREE outcomes, and one boolean cannot carry them: an advance exists, the
+  # route has no move, or the rule could not be asked. Folding the third into
+  # "terminal" states a fact about the workflow that a broken or unreadable
+  # state never established — a `feature` card at `audit` was told its route
+  # ended when `stelow next` reports `allowed: ['execution']`, differing only in
+  # an unreadable transitions file or an unknown review_mode. So the failure is
+  # reported as itself, with the resolver's own diagnosis.
+  #
+  # The subshell is the guard: `resolve_transition_context` ends in `die`, and
+  # `die` calls `exit 1`, so a bare `if resolve_transition_context` never comes
+  # back — it terminates `audit-trail build|check|path` silently, killing a
+  # plain path query and the diagnosis with it. Resolve AND query in ONE
+  # subshell, since the resolved stage/mode only live in the shell that set
+  # them. Empty output means the rule could not be asked; the speaker's own
+  # message is in $errfile. `|| true` is required: `set -e` turns a failed
+  # command substitution into the same silent exit this guard exists to prevent.
+  local advance_exists errfile
+  errfile=$(mktemp)
+  advance_exists=$(
+    resolve_transition_context 2>"$errfile" || exit 1
+    legal=$(legal_candidates 2>"$errfile") || {
+      # `legal_candidates` exits 1 with NO message when the reference has no
+      # section for the stage, and that is the `no transition defined from
+      # stage` case `next`/`advance` synthesise afterwards. Without this the
+      # `error` sentence below said "no reason given" while a sibling verb had
+      # the reason — the same dead end in a friendlier tone. Synthesise it here
+      # exactly as they do, so `context_error` is never empty on a refusal.
+      [ -s "$errfile" ] || printf "no transition defined from stage '%s'" "$TRANSITION_STAGE" >"$errfile"
+      exit 1
+    }
+    if [ -n "$legal" ]; then printf advance; else printf terminal; fi
+  ) || true
+  local context_error=""
+  if [ -z "$advance_exists" ]; then
+    advance_exists="error"
+    context_error=$(cat "$errfile")
+  fi
+  rm -f "$errfile"
+  python3 - "$ROOT" "$STATEDIR" "$STATE" "$action" "$json" "$strict" "$advance_exists" "$context_error" <<'PY'
 import hashlib, json, os, re, subprocess, sys, tempfile
-root, statedir, state_path, action, want_json, strict = sys.argv[1:]
+root, statedir, state_path, action, want_json, strict, advance_exists, context_error = sys.argv[1:]
 trail_path = os.path.join(statedir, "audit-trail.md")
 root_real = os.path.realpath(root)
 # `stelow advance` records each artifact as a path relative to the directory it
@@ -3198,7 +3308,39 @@ def unregistered_outputs():
     return sorted(found)
 unregistered = unregistered_outputs()
 if strict and unregistered:
-    fail("unregistered workflow documents or artifacts: " + ", ".join(link(path) for path in unregistered))
+    # The door exists and the old sentence omitted it: re-advancing the stage
+    # rebuilds the manifest from every file under the state dir, so the cheap
+    # exit is the advance — and a file that must not ship is moved out of the
+    # state dir instead. Naming the files alone leaves the reader with a
+    # refusal and no move.
+    #
+    # The advance only exists ON a stage that has a successor; the caller
+    # asked the transition rule rather than guessing the route here. Where it
+    # does not exist (a terminal stage: `investigate` ends at `audit`), naming
+    # an advance would be a refusal pointing at a refusal — so the sentence
+    # names the exit that does open this guard: the `artifacts:` manifest in
+    # `state.md`, the same manifest an advance would have rebuilt.
+    #
+    # `error` is NOT terminal: it means the rule could not be asked (no
+    # readable state, an unknown review_mode, an unreadable transitions file).
+    # Reading that as "the route ends" asserts a fact about the workflow that
+    # a broken probe never established, and it sends a reader who can fix the
+    # config to hand-edit the manifest instead. Surface the real reason.
+    if advance_exists == "error":
+        move = ("Cannot tell which move applies — the transition rule could not be asked: "
+                + (context_error.strip() or "no reason given")
+                + ". `stelow next` reports the same reason for this state.")
+    elif advance_exists == "terminal":
+        move = ("This stage ends the workflow's route, so no advance registers them: "
+                "register a file that ships by adding it to `artifacts:` in `state.md` "
+                "(the manifest an advance would have rebuilt), "
+                "and move a file that should not ship out of the state dir")
+    else:
+        move = ("Advancing the workflow registers every file above as an artifact of the stage it leaves "
+                "(`stelow next` lists the legal moves from here); "
+                "a file that should not ship belongs outside the state dir")
+    fail("unregistered workflow documents or artifacts: " + ", ".join(link(path) for path in unregistered)
+         + ". " + move)
 def git_snapshot():
     def run(args): return subprocess.run(["git", "-C", root, *args], capture_output=True)
     head = run(["rev-parse", "HEAD"])

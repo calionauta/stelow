@@ -120,7 +120,15 @@ if (wf?.scopes) {
   FAIL, exit != 0) + `freeze_sha` + non-empty `baseline` — when
   `red_first=strict` (default on production); `advisory` warns and closes,
   `off` skips. A feature scope additionally refuses while guarding test-*
-  scopes are open (test-* bloqueiam feature).
+  scopes are open (test-* bloqueiam feature). The refusal names its own exit,
+  and that exit is the `stelow.json` write: the guard reads
+  `wf.scopes[i].record`, so fill `scope.record` on that scope (re-freeze rather
+  than editing a frozen test), then re-run `stelow scope done --scope <id>`.
+  The `## Record` section of the scope's iteration-state file is where the
+  evidence comes from and the step that mirrors it into `stelow.json` is
+  `#### 3e-bis` below — writing the markdown alone does not open the guard.
+  There is no `record` subcommand — `record` in that message is a field of
+  `stelow.json`'s `scope.record`.
 - `stelow-workflow-execution-critique`
   Criterion 6 flags scopes with `status: 'completed'` AND `record.verified !== true`.
 - `STELOW_VALIDATE=1` enables runtime validation (see `scripts/pre-commit-record.sh`). The

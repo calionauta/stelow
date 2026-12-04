@@ -270,6 +270,25 @@ comment mints the hand-off, gates are columns).
   directories to detect orphans and drift.
 - `stelow doctor` checks the advance lock (`.stelow/lock/`) for staleness and a live
   pid, and reports the per-file locks held under `.stelow/locks/`.
+- **Every refusal names a move the machine accepts.** A guard with no exit is a
+  bug in the methodology, not in the host that shells out to it — so a redirect
+  is printed only after the same legality check `advance` applies to a legal
+  move, and a stage that cannot name a successor names the legal set instead.
+  A stage that ends its route (`investigate` ends at `audit`) has no successor
+  and an empty legal set at all: there the refusal names the move that still
+  exists — finish the card, open a rework scope, or, for `audit-trail
+  --strict`, register the file in the `artifacts:` manifest in `state.md`,
+  which is the manifest an advance would have rebuilt.
+- **A failed probe is not a fact about the workflow.** "No legal move" and "I
+  could not ask for the legal moves" are different answers, and one boolean
+  cannot carry both: reading a dead resolver as "the route ends" told a
+  `feature` card at `audit` to stop advancing when its legal move was
+  `execution`, differing only in an unreadable transitions file or an unknown
+  `review_mode`. Refusals that ask the transition rule carry three outcomes —
+  advance, terminal, unresolved — and the unresolved one reports the
+  resolver's own diagnosis. The probe also runs inside a subshell: `die` calls
+  `exit 1`, so a bare `if resolve_transition_context` terminates the command
+  instead of returning to it.
 
 ---
 
