@@ -20,6 +20,7 @@ scripts/stelow seed --name <n> --intent <i> [--quality production|experimental] 
 scripts/stelow ask --question <t> [--contract <id>] [--multiple] --option <label>... (repeat --question groups)
 scripts/stelow sync-scopes [--name <workflow>] [--json]
 scripts/stelow scope start|done|seed-tasks --scope <id> [--name <workflow>] [--iteration <n>] [--actual-files <a,b>] [--tasks <json>] [--start-sha <sha>] [--json]
+scripts/stelow freeze [--name <workflow>] [--json]
 scripts/stelow config get <field> [default]
 scripts/stelow audit-trail build|check|path [--strict] [--json]
 scripts/stelow decide --selected <id> [--rejected a,b] [--scopes s1,s2] [--reason <t>] [--by <name>] [--supersedes r-old] [--challenge ch-id] [--json]
@@ -36,7 +37,8 @@ scripts/stelow schema [command]
 | `seed` | Scaffolds a workflow (run knobs + `--review-mode` set the control dimensions once; `--appetite` still accepted as a deprecated alias). |
 | `ask` | Records a structured question (single- or multi-choice, batchable groups, optional `--contract` binding it to a decision contract). |
 | `sync-scopes` | Parses `[SCOPE-N]` blocks from the latest `spec-tech_*.md` into `wf.scopes[]`, and derives `wf.parallelBatch` from `blockedBy` (one entry per dependency level — what *could* be ready together; concurrency is still gated at dispatch). Idempotent; preserves host/worker overlays and re-houses rework scopes. The single canonical scope parser — hosts shell out instead of mirroring it. |
-| `scope` | Per-scope transitions (`start`, `done`, `seed-tasks`) against the validated scope id. |
+| `scope` | Per-scope transitions (`start`, `done`, `seed-tasks`) against the validated scope id. `done` also rebuilds the card's `<statedir>/frozen-acceptance.json` — the union of every closed scope's contract `test_map` and each Record's `red_proof`/`baseline` — and refuses (exit 1, scope still recorded `done`) when that projection has a gap. |
+| `freeze` | Writes/rewrites `<statedir>/frozen-acceptance.json` at the current HEAD (`#/definitions/frozen-acceptance`). The re-freeze a host gate's refusal names after a later commit; refuses with exit 1 when no scope has closed or a gap cannot be published, and writes nothing under `red_first=off`. A refusal or a skip RETRACTS an earlier snapshot instead of leaving it in place: a stale file still matches HEAD, so keeping it would certify a card this run just found uncertifiable, and absence reads as "no freeze taken". |
 | `lock` | File-reservation locks for parallel dispatch (exit 0 ok, 1 conflict naming the holder, 2 usage; default TTL 1800s). |
 | `config` | Reads workflow config fields with an optional default. |
 | `audit-trail` | `build` writes the deterministic `audit-trail.md` (state + artifacts + repo snapshot as SHA-256); `check` fails on missing/stale; `--strict` refuses unregistered outputs. Receipt contract `v3` — hosts that don't recognize the version must fail closed. |

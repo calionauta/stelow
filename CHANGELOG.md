@@ -5,6 +5,61 @@ All notable changes to this project are documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- **The card's frozen acceptance is one file the methodology writes.** Every
+  host's Done gate reads `<state dir>/frozen-acceptance.json`, and nothing
+  produced it: the four evidence facts were only ever written per scope, so a
+  gate either fails open on a real card or refuses with a redirect to a command
+  that did not exist. Closing a scope now projects the card's snapshot — the
+  union of every closed scope's contract `test_map` plus each Record's
+  `red_proof` and `baseline`, frozen at the full HEAD — and `stelow freeze`
+  (new) rebuilds the same file after any later commit. Declared once, in
+  `stelow.schema.json#/definitions/frozen-acceptance`, so a host walks neither
+  the scopes nor a shape of its own.
+- **The projection refuses its own gaps instead of publishing them.** A closed
+  scope with no `scopes/{scope-id}.json`, an empty `test_map`, no certifying red
+  proof or no baseline refuses the close with exit 1 **after** the scope is
+  recorded `done` (re-running `stelow scope done` there answers "finished scopes
+  never regress", so that is not the exit) and names the write that unblocks it
+  plus `stelow freeze`. A refusal or a skip also RETRACTS the snapshot an
+  earlier close wrote: the old file still matches HEAD, so leaving it would
+  certify a card whose freeze just failed — the fail-open this port exists to
+  remove. `red_first=off` writes no snapshot at all, and takes back one it
+  published while the rule was on: a file claiming a freeze with no evidence
+  behind it is worse than no file.
+- **The snapshot is exempt from the artifact manifest and the strict audit.**
+  The CLI writes `frozen-acceptance.json`, so counting it as a workflow output
+  would make `advance` register a file no worker authored and
+  `audit-trail build --strict` demand a manifest row (or a move out of the
+  state dir) for the file the close just wrote — the dead end the `runs/`
+  exemption already describes. Only that file is exempt: the per-scope
+  contracts stay in both walks, so they keep travelling in the card's receipt
+  and a contract authored after the last advance is still refused by name.
+- **Three host-side rules the Bucket stage paid for, in the host blueprint.**
+  A known-benign engine warning is classified and never spends a retry, backoff
+  or inbox row (§6, §9); a dedupe mask keeps the identity it hashed, so a mask
+  may drop what varies per occurrence but never what distinguishes two items —
+  the distinguishing value is captured beside it (§8, §13); and a rule is stated
+  once per prompt, with the kept rules pinned against the next shrink pass (§6).
+  The duplicated list in §9 that the same reading exposed is gone.
+- **`red_first` is stated once, where the key is defined.** The resolution order
+  (`STELOW_RED_FIRST` > `config.red_first` > the quality default) and the fact
+  that `off` is reachable only when one of them literally says off now live in
+  `stelow.schema.json`'s `config.red_first` description; `read-config.md` and
+  `read-config.sh` point at it instead of restating it. An `auth` posture and a
+  defined `review_gates` are not red_first off, which is how a host read them.
+
+### Changed
+
+- **A red proof must quote the failing run.** `output_excerpt` is required by
+  the scope contract (`stelow.schema.json`, `types/stages.ts`, the audit's
+  `red-missing` flag and `scripts/pre-commit-record.sh` as well as the close
+  guard): the snapshot carries the proof verbatim, so a proof with nothing to
+  quote freezes into an uncertifiable snapshot and the refusal would land at
+  Done, far from the scope that owed it. `scope done` refuses on
+  `red_proof.output_excerpt` under `red_first=strict`.
+
 ### Fixed
 
 - **A transition refusal could tell the reader to advance to a sentence.** The
@@ -83,6 +138,14 @@ All notable changes to this project are documented in this file, following
   and queries together, since the resolved stage only lives where it was set)
   and carries three outcomes — advance, terminal, unresolved — with the
   unresolved one reporting the resolver's own reason.
+- **A workflow-resolution refusal never printed, and left a stale snapshot.**
+  `scripts/stelow` runs under `set -e`, and `selection=$(stelow_workflow_index …)`
+  is a plain assignment, so a failing resolution aborted the script before the
+  branch that formats the reason: `scope` refused with exit 1 and no message,
+  and `freeze` left the card's previous `frozen-acceptance.json` in place while
+  the file still matched HEAD. Both assignments are tested now (`|| code=$?`),
+  so `scope start` prints its reason instead of exiting silently, and `freeze`
+  retracts the snapshot before it refuses.
 
 ## [0.88.12-alpha] - 2026-12-01
 

@@ -34,12 +34,21 @@ acceptance alongside the criteria:
 - `test_map`: test file → acceptance criteria it guards (P-1 fail-observed;
   AC-sem-teste=reject — unmapped criteria never execute).
 - `freeze_sha`: SHA of the frozen acceptance text (tests freeze here).
-- `red_proof`: observed FAIL before the fix (`failed_command` + non-zero `exit_code`).
+- `red_proof`: observed FAIL before the fix (`failed_command` + non-zero
+  `exit_code` + the failing run's `output_excerpt`).
 - `baseline`: pre-change verify exit codes (`{command: exitCode}`).
 
 The delegate `acceptance.criteria` mirror `acceptance_criteria`; the four
 fields above are the freeze/red/baseline evidence the executor and
 verification stages check.
+
+**The card publishes them once.** `<state dir>/frozen-acceptance.json`
+(schema `stelow.schema.json#/definitions/frozen-acceptance`) is the ONE
+artefact a host's Done gate reads: `stelow scope done` rebuilds it from every
+closed scope's contract (`test_map`) and Record (`red_proof`, `baseline`), and
+`stelow freeze` rebuilds it at HEAD after any later commit. The per-scope
+contracts stay the evidence; the snapshot is their projection, so a host never
+walks the scopes itself and never keeps a second shape.
 
 ## Subagent with acceptance (acceptance-native harnesses)
 

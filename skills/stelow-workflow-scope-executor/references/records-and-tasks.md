@@ -99,7 +99,7 @@ if (wf?.scopes) {
       finished_at: new Date().toISOString(),
       duration_s: scope.started_at ? Math.round((Date.now() - new Date(scope.started_at).getTime()) / 1000) : null,
       baseline: {BASELINE_JSON_FROM_RECORD},  // {command: exitCode} captured pre-change; {} when legitimately skipped (say so in Limitations)
-      red_proof: {RED_PROOF_JSON_FROM_RECORD},  // {failed_command, exit_code} — observed FAIL at Step 3b-bis, exit != 0
+      red_proof: {RED_PROOF_JSON_FROM_RECORD},  // {failed_command, exit_code, output_excerpt} — observed FAIL at Step 3b-bis, exit != 0
       freeze_sha: '{FREEZE_SHA}',  // pinned acceptance text; never edit the frozen test to pass
       cost: {COST_JSON_OR_NULL},  // host-reported tokens only; null when unknown — never estimate
       files_count: scope.actual_files.length,
@@ -129,6 +129,18 @@ if (wf?.scopes) {
   `#### 3e-bis` below — writing the markdown alone does not open the guard.
   There is no `record` subcommand — `record` in that message is a field of
   `stelow.json`'s `scope.record`.
+- Closing also rebuilds the card's snapshot:
+  `<state dir>/frozen-acceptance.json` is the union of every closed scope's
+  contract `test_map` plus each Record's `red_proof` and `baseline`, frozen at
+  HEAD. A gap (no contract file, no `test_map` entry, no certifying red proof)
+  refuses the close with exit 1 **after** the scope is recorded `done`, names
+  the write that unblocks it, and says the scope closed — re-running
+  `stelow scope done` there answers "finished scopes never regress", so it is
+  not the exit. `stelow freeze` rebuilds the same file after a later commit,
+  which is what a host gate means by "re-freeze". A refusal (or a skip) also
+  retracts the snapshot an earlier close wrote, because a stale file still
+  matches HEAD and would certify exactly the card this run could not — absence
+  means "no freeze taken", which is the truth a reader already handles.
 - `stelow-workflow-execution-critique`
   Criterion 6 flags scopes with `status: 'completed'` AND `record.verified !== true`.
 - `STELOW_VALIDATE=1` enables runtime validation (see `scripts/pre-commit-record.sh`). The
@@ -136,7 +148,7 @@ if (wf?.scopes) {
   before persisting the tracking file.
 - Pre-commit hook at `scripts/pre-commit-record.sh` blocks commits with
   completed/done scopes missing `verified` or any of the red-first three
-  (`red_proof`, `freeze_sha`, `baseline`).
+  (`red_proof` — including its `output_excerpt`, `freeze_sha`, `baseline`).
 
 #### 3e-ter. Task tracking — Shape Up hill chart inside a scope
 

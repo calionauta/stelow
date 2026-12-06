@@ -1011,7 +1011,10 @@ for item in parse_artifact_blocks(blob):
 lines = drop_duplicate_artifact_blocks(lines)
 artifact_start, artifact_end = block_bounds("artifacts")
 known_paths = {item.get("path") for item in artifacts}
-CONTROL_FILES = {"state.md", "audit-trail.md", "invariants.json"}
+# `frozen-acceptance.json` is the CLI's own output (the freeze projection),
+# not a stage deliverable: registering it as an artifact would make the
+# strict gate demand a manifest row for a file no worker authors.
+CONTROL_FILES = {"state.md", "audit-trail.md", "invariants.json", "frozen-acceptance.json"}
 def workflow_output(absolute):
     relative = os.path.relpath(os.path.realpath(absolute), os.path.realpath(statedir)).replace(os.sep, "/")
     first = relative.split("/", 1)[0]
@@ -1550,6 +1553,13 @@ commands = {
     "env": ["STELOW_STATEDIR"],
     "exit_codes": {"0": "transition committed", "1": "refused (terminal, deps, containment, red-first evidence, open test-* gates, seed validation) or unreadable state", "2": "usage or ambiguous workflow"},
     "output": "text line or {id, status, started_at} with --json",
+  },
+  "freeze": {
+    "usage": "stelow freeze [--name <workflow>] [--json]",
+    "flags": ["--name", "--json"],
+    "env": ["STELOW_STATEDIR", "STELOW_RED_FIRST"],
+    "exit_codes": {"0": "snapshot written (or red_first=off: nothing claimed), or advisory left nothing certifiable to write", "1": "refused: no closed scope, or a gap strict mode will not publish (contract, test_map, red_proof, baseline, freeze_sha)", "2": "usage or ambiguous workflow"},
+    "output": "text line with the written path or the skip reason, or {path, freeze_sha, scopes, test_map, baseline, red_proof_scope} with --json",
   },
   "lock": {
     "usage": "stelow lock acquire|release|check --scope <id> [--file <f>...] [--ttl N] [--json]",
@@ -2241,8 +2251,8 @@ do_scope() {
     if [ "$_scope_prev" = "--name" ]; then _scope_name="$_scope_arg"; fi
     _scope_prev="$_scope_arg"
   done
-  _scope_sel=$(stelow_workflow_index "scope" "$ROOT" "$STATEDIR" "$_scope_name")
-  _scope_code=$?
+  _scope_code=0
+  _scope_sel=$(stelow_workflow_index "scope" "$ROOT" "$STATEDIR" "$_scope_name") || _scope_code=$?
   if [ $_scope_code -eq 2 ]; then exit 2; fi
   if [ $_scope_code -ne 0 ]; then
     _scope_reason="${_scope_sel#MISS=}"
@@ -2445,6 +2455,12 @@ elif op == "done":
                 or isinstance(rp.get("exit_code"), bool)
                 or rp.get("exit_code") == 0):
             missing.append("red_proof")
+        elif not isinstance(rp.get("output_excerpt"), str) or not rp.get("output_excerpt").strip():
+            # The snapshot a host's Done gate reads carries this excerpt
+            # verbatim; a fail nobody can read back is an assertion, so the
+            # close refuses while it is missing rather than freeze a proof the
+            # gate will reject later, far from the scope that owed it.
+            missing.append("red_proof.output_excerpt")
         if not isinstance(rec.get("freeze_sha"), str) or not rec.get("freeze_sha"):
             missing.append("freeze_sha")
         bl = rec.get("baseline")
@@ -2508,6 +2524,298 @@ except Exception as error:
     fail(f"could not write {tracking_path} ({error})")
 out({"id": scope_id, "status": scope["status"], "started_at": scope.get("started_at")})
 sys.exit(0)
+PY
+  # The close just changed what the card can certify, so the snapshot is rebuilt
+  # here instead of left to the worker to remember: a projection that lags its
+  # scopes is the same two-definitions bug one level up. A refusal here leaves
+  # the scope CLOSED (every guard above passed) and says so, because re-running
+  # `scope done` answers "finished scopes never regress" — a redirect into that
+  # sentence would be dead.
+  if [ "$op" = "done" ]; then
+    # Subshell: `freeze` exits on a refusal, and a refusal here must not swallow
+    # the line that says the scope itself closed.
+    if ! ( do_freeze --name "$_scope_name" --quiet ); then
+      printf 'scope done: the scope closed (status=done), but frozen-acceptance.json was not rebuilt — the refusal above names the write that unblocks it\n' >&2
+      exit 1
+    fi
+  fi
+}
+
+# --- freeze ------------------------------------------------------------------
+
+# Build the card's frozen-acceptance snapshot at <statedir>/frozen-acceptance.json:
+# the ONE artefact a host's Done gate reads, projected from every closed scope
+# (its contract's test_map plus its Record's red proof and baseline) and frozen
+# at this HEAD. `scope done` calls it, and it is a command of its own because a
+# gate that refuses once the checkout moved must name an exit that re-freezes;
+# pointing at an already-closed scope ("finished scopes never regress") is the
+# dead exit this repo keeps paying for.
+#
+# The evidence stays per scope — this file is a projection, never a second
+# place to record it. Anything it cannot build is a gap, reported by name with
+# the write that closes it, and strict mode refuses rather than publish a
+# snapshot weaker than the gate it feeds.
+# Retract a published snapshot before a refusal that cannot publish one. The
+# invariant is the file's presence: a host's Done gate is opted in by the file
+# plus `git rev-parse HEAD`, so a snapshot left behind after a failed freeze
+# certifies the very card the failure says is uncertifiable. Same rule as the
+# python `retract()` — this copy exists because the refusal below runs before
+# python does.
+freeze_retract() {
+  local snapshot="$STATEDIR/frozen-acceptance.json"
+  [ -f "$snapshot" ] || return 0
+  if rm -f "$snapshot"; then
+    printf 'freeze: retracted %s (%s) — no snapshot is claimed until a later freeze can publish one\n' "$snapshot" "$1" >&2
+  else
+    printf 'freeze: could not retract %s — delete it by hand: a snapshot that no longer describes the card must not stay\n' "$snapshot" >&2
+  fi
+}
+
+do_freeze() {
+  local name="" quiet="" want_json=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --name) [ $# -ge 2 ] || usage_error "freeze: --name needs a value"; name="$2"; shift 2 ;;
+      --json) want_json="1"; shift ;;
+      --quiet) quiet="1"; shift ;;
+      *) usage_error "freeze: unknown arg '$1' (try --help)" ;;
+    esac
+  done
+  local selection
+  local code=0
+  selection=$(stelow_workflow_index "freeze" "$ROOT" "$STATEDIR" "$name") || code=$?
+  if [ $code -eq 2 ]; then exit 2; fi
+  if [ $code -ne 0 ]; then
+    freeze_retract "no workflow resolved"
+    printf 'freeze: %s\n' "${selection#MISS=}" >&2
+    exit 1
+  fi
+  local index="${selection%% *}"
+  index="${index#INDEX=}"
+  python3 - "$ROOT" "$STATEDIR" "$index" "$quiet" "$want_json" <<'PY' || exit $?
+import sys, os, json, subprocess, tempfile
+root, statedir, wf_index, quiet, want_json = sys.argv[1:6]
+wf_index = int(wf_index)
+quiet = bool(quiet)
+want_json = bool(want_json)
+
+def fail(text):
+    print(f"freeze: {text}", file=sys.stderr)
+    sys.exit(1)
+
+def warn(text):
+    # Advisories go to stderr and never hide: `scope done` prints them through
+    # this same writer under --quiet, where stdout is a host's JSON channel.
+    print(f"freeze: warning: {text}", file=sys.stderr)
+
+def note(text):
+    if not quiet and not want_json:
+        print(text)
+
+def skip(reason):
+    if want_json:
+        print(json.dumps({"skipped": True, "reason": reason}, indent=2, sort_keys=True))
+    else:
+        note(f"freeze: skipped ({reason})")
+
+target = os.path.join(statedir, "frozen-acceptance.json")
+
+def retract(reason):
+    """Remove an earlier snapshot when this run cannot publish one.
+
+    Leaving it behind is the fail-open this command exists to close: the file
+    still names a HEAD and still carries a scope's four facts, so a reader that
+    compares it to `git rev-parse HEAD` certifies a card whose freeze just
+    failed. Absence reads as "no freeze taken" — true, and a reading every
+    reader already handles.
+    """
+    if not os.path.exists(target):
+        return
+    try:
+        os.unlink(target)
+    except Exception as error:
+        fail(f"could not retract {target} ({error}) — delete it by hand: a snapshot "
+             f"that no longer describes the card must not stay")
+    warn(f"retracted {os.path.relpath(target, root)} ({reason}) — no snapshot is claimed "
+         f"until a later freeze can publish one")
+
+tracking_path = os.path.join(root, "stelow.json")
+try:
+    tracking = json.loads(open(tracking_path).read())
+    workflow = tracking["workflows"][wf_index]
+except Exception as error:
+    # A static unreadable file never reaches here (the shell resolves it first);
+    # this is the race guard for a rewrite between the shell's parse and now.
+    retract("stelow.json is unreadable")
+    fail(f"cannot read {tracking_path} ({error})")
+
+# Same resolution contract as the close guard (stated once in
+# stelow.schema.json -> config.red_first): env > stored > quality default.
+config = workflow.get("config") if isinstance(workflow.get("config"), dict) else {}
+env_mode = (os.environ.get("STELOW_RED_FIRST") or "").strip()
+if env_mode in ("strict", "advisory", "off"):
+    red_first = env_mode
+elif config.get("red_first") in ("strict", "advisory", "off"):
+    red_first = config.get("red_first")
+elif config.get("quality") == "experimental":
+    red_first = "advisory"
+else:
+    red_first = "strict"
+
+if red_first == "off":
+    # The rule is off, so nothing closed under it froze any evidence: writing a
+    # snapshot would invent one. A reader that finds no file sees "no freeze
+    # taken", which is the truth, instead of a file claiming a proof.
+    retract("red_first=off")
+    skip("red_first=off: no snapshot is claimed")
+    sys.exit(0)
+
+scopes = [s for s in (workflow.get("scopes") or []) if isinstance(s, dict) and s.get("id")]
+closed = [s for s in scopes if s.get("status") in ("done", "completed")]
+if not closed:
+    # The scopes the snapshot names may no longer be the card's (a re-sync
+    # re-ids them) while the stale file still matches HEAD, so it goes too.
+    retract("no closed scope to project")
+    fail("nothing to freeze: no scope has closed — close one with "
+         "`stelow scope done --scope <id>` once its Record carries the red proof, then re-run `stelow freeze`")
+
+gaps = []
+baseline = {}
+merged_map = {}
+contributors = []
+red_proof = None
+red_proof_scope = None
+
+# Tracked order (wf.scopes), not close order: that is the order this walk has, a
+# Record carries no close time to sort by, and the snapshot's fields say so.
+# Changing the order here means changing stelow.schema.json#/definitions/
+# frozen-acceptance in the same commit.
+for scope in closed:
+    scope_id = scope.get("id")
+    contributors.append(scope_id)
+    contract_path = os.path.join(statedir, "scopes", f"{scope_id}.json")
+    contract_rel = os.path.relpath(contract_path, root)
+    try:
+        contract = json.loads(open(contract_path).read())
+    except Exception:
+        contract = None
+        gaps.append(f"{scope_id} closed without a readable contract at {contract_rel} — "
+                    f"author it from the plan (test_map maps every acceptance criterion to "
+                    f"its proving test), then re-run `stelow freeze`")
+    if isinstance(contract, dict):
+        entries = 0
+        scope_map = contract.get("test_map")
+        if isinstance(scope_map, dict):
+            for test in sorted(scope_map):
+                criteria = scope_map[test]
+                kept = [c for c in criteria if isinstance(c, str) and c.strip()] if isinstance(criteria, list) else []
+                if not isinstance(test, str) or not test.strip():
+                    continue
+                if not kept:
+                    gaps.append(f"{scope_id}'s contract maps no criterion to '{test}' — a "
+                                f"test entry with an empty list proves nothing; fill its "
+                                f"criteria in {contract_rel}, then re-run `stelow freeze`")
+                    continue
+                # Two scopes may guard the same file: the union merges their
+                # criteria instead of publishing the test twice.
+                gathered = merged_map.setdefault(test, [])
+                gathered.extend(c for c in kept if c not in gathered)
+                entries += 1
+        if entries == 0:
+            gaps.append(f"{scope_id}'s contract carries no usable test_map entries — map "
+                        f"each acceptance criterion to the test that guards it in "
+                        f"{contract_rel}, then re-run `stelow freeze`")
+    record = scope.get("record") if isinstance(scope.get("record"), dict) else {}
+    if isinstance(record.get("baseline"), dict):
+        for command, code in record["baseline"].items():
+            if (isinstance(command, str) and command.strip()
+                    and isinstance(code, int) and not isinstance(code, bool)):
+                # A command two scopes ran keeps the newest exit code: the later
+                # measurement is the one the later change is compared against.
+                baseline[command] = code
+    proof = record.get("red_proof")
+    if (isinstance(proof, dict)
+            and isinstance(proof.get("failed_command"), str) and proof["failed_command"].strip()
+            and isinstance(proof.get("exit_code"), int) and not isinstance(proof.get("exit_code"), bool)
+            and proof["exit_code"] != 0
+            and isinstance(proof.get("output_excerpt"), str) and proof["output_excerpt"].strip()):
+        red_proof = {"failed_command": proof["failed_command"],
+                     "exit_code": proof["exit_code"],
+                     "output_excerpt": proof["output_excerpt"]}
+        red_proof_scope = scope_id
+
+if not baseline:
+    gaps.append("no closed scope recorded a pre-change baseline — fill scope.record.baseline "
+                "({command: exitCode}) in stelow.json, then re-run `stelow freeze`")
+if red_proof is None:
+    gaps.append("no closed scope recorded a certifying red proof (failed_command + non-zero "
+                "exit_code + the failing output_excerpt) — fill scope.record.red_proof in "
+                "stelow.json, then re-run `stelow freeze`")
+
+head = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True)
+freeze_sha = head.stdout.strip() if head.returncode == 0 else ""
+if not freeze_sha:
+    # No repository to read: fall back to the freeze the scopes recorded, so a
+    # workspace outside git still publishes what its evidence says.
+    for scope in reversed(closed):
+        record = scope.get("record") if isinstance(scope.get("record"), dict) else {}
+        if isinstance(record.get("freeze_sha"), str) and record["freeze_sha"].strip():
+            freeze_sha = record["freeze_sha"]
+            warn("no HEAD to read (not a git repository): freeze_sha taken from the newest "
+                 "scope's Record, so nothing here ties the snapshot to a checkout")
+            break
+    if not freeze_sha:
+        gaps.append("no freeze_sha: no readable HEAD and no scope Record carries one — "
+                    "record the sha the acceptance froze at in scope.record.freeze_sha, "
+                    "then re-run `stelow freeze`")
+
+test_map = [{"test": test, "criteria": merged_map[test]} for test in sorted(merged_map)]
+complete = bool(baseline) and bool(test_map) and red_proof is not None and bool(freeze_sha)
+if gaps:
+    # A refusal or a skip retracts whatever an earlier close published: the old
+    # file still matches HEAD, so keeping it would certify exactly the card this
+    # run just found uncertifiable.
+    if red_first == "strict":
+        retract("the projection refused")
+        fail("refuses to write the snapshot (red_first=strict): " + "; ".join(gaps))
+    for gap in gaps:
+        warn(gap)
+    if not complete:
+        # An incomplete snapshot never publishes, even in advisory: a file is a
+        # claim, and presence is what opts a card into the gate that reads it.
+        retract("the projection is incomplete under red_first=advisory")
+        skip("red_first=advisory: the gaps above leave nothing certifiable to publish")
+        sys.exit(0)
+
+snapshot = {
+    "baseline": baseline,
+    "test_map": test_map,
+    "red_proof": red_proof,
+    "freeze_sha": freeze_sha,
+    "scopes": contributors,
+}
+fd, temporary = tempfile.mkstemp(prefix=".freeze.", dir=statedir)
+try:
+    with os.fdopen(fd, "w") as handle:
+        json.dump(snapshot, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+    os.replace(temporary, target)
+except Exception as error:
+    try:
+        os.unlink(temporary)
+    except Exception:
+        pass
+    fail(f"could not write {target} ({error})")
+
+if want_json:
+    print(json.dumps({"path": target, "freeze_sha": freeze_sha,
+                      "scopes": contributors, "test_map": len(test_map),
+                      "baseline": len(baseline),
+                      "red_proof_scope": red_proof_scope}, indent=2, sort_keys=True))
+else:
+    note(f"freeze: wrote {target} (freeze_sha {freeze_sha[:12]}, "
+         f"{len(test_map)} test map entries, {len(baseline)} baseline commands, "
+         f"scopes {', '.join(contributors)})")
 PY
 }
 
@@ -3273,7 +3581,10 @@ for artifact in artifacts:
         registered.append(artifact)
 if invalid_paths: fail("artifact path must stay inside the project: " + ", ".join(invalid_paths))
 artifacts = registered
-CONTROL_FILES = {"state.md", "audit-trail.md", "invariants.json"}
+# `frozen-acceptance.json` is the CLI's own output (the freeze projection),
+# not a stage deliverable: registering it as an artifact would make the
+# strict gate demand a manifest row for a file no worker authors.
+CONTROL_FILES = {"state.md", "audit-trail.md", "invariants.json", "frozen-acceptance.json"}
 # Disposable Tier G drafts: worker-judged scratch, recorded via the draft
 # comment + thread output. Never deliverables, so the strict gate (and the
 # host's unregistered list) must not trip on them — a draft burst blocks
@@ -3990,7 +4301,7 @@ PY
 
 usage() {
   cat <<EOF
-$PROG — stelow workflow helper (status / advance / doctor / seed / schema / ask / sync-scopes / lock / config / scope / decide / guard-judge)
+$PROG — stelow workflow helper (status / advance / doctor / seed / schema / ask / sync-scopes / lock / config / scope / freeze / decide / guard-judge)
 
 Usage:
   $PROG status [--json]
@@ -4003,6 +4314,7 @@ Usage:
   $PROG check breadboard <map.json> [--json] [--strict]
   $PROG ask --question <t> [--multiple] --option <label>... [--selected] (repeat --question groups)
   $PROG sync-scopes [--name <workflow>] [--json]
+  $PROG freeze [--name <workflow>] [--json]
   $PROG config get <field> [default]
   $PROG config set red_first|guard_judge <strict|advisory|off>
   $PROG audit-trail build|check|path [--strict] [--json]
@@ -4084,6 +4396,10 @@ case "${1:-}" in
   scope)
     shift
     do_scope "$@"
+    ;;
+  freeze)
+    shift
+    do_freeze "$@"
     ;;
   doctor)
     shift

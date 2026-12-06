@@ -220,11 +220,14 @@ export interface ScopeContract {
   test_map: Record<string, string[]>;
   /** SHA of the frozen acceptance text — tests freeze here, never edited to pass. */
   freeze_sha: string;
-  /** Observed FAIL before the fix (non-zero exit). */
+  /** Observed FAIL before the fix (non-zero exit), quoted from the failing run. */
   red_proof: {
     failed_command: string;
     exit_code: number;
-    output_excerpt?: string;
+    /** The failing run's own words. Required: a Done gate that certifies a red
+     * proof must be able to quote it, and `frozen-acceptance.json` carries it
+     * verbatim. */
+    output_excerpt: string;
   };
   /** Pre-change verify exit codes ({command: exitCode}); must be non-empty. */
   baseline: Record<string, number>;
@@ -279,6 +282,11 @@ export function validateScopeContract(contract: ScopeContract): ScopeContractVer
     redProof.exit_code !== 0;
   if (!redProofWellFormed) {
     errors.push("red_proof must record an observed FAIL (non-empty failed_command, non-zero exit_code)");
+  } else if (typeof redProof.output_excerpt !== "string" || redProof.output_excerpt.trim().length === 0) {
+    // A fail nobody can read back is an assertion. The snapshot a host's Done
+    // gate reads carries this excerpt verbatim, so a contract without one
+    // cannot freeze into a certifiable snapshot.
+    errors.push("red_proof.output_excerpt is required: quote the failing run's own output");
   }
   const baseline = contract.baseline;
   const baselineWellFormed =
@@ -322,6 +330,9 @@ export interface RecordEvidence {
   red_proof?: {
     failed_command?: string;
     exit_code?: number;
+    /** The failing run's own words. Optional on the type because old records
+     * predate the rule; its absence is what `red-missing` reports. */
+    output_excerpt?: string;
   };
   freeze_sha?: string;
   baseline?: Record<string, number>;
@@ -430,12 +441,17 @@ export function classifyRecordEvidence(record: RecordEvidence): EvidenceFlag[] {
     flags.push({ code: "baseline-empty", severity: "warning" });
   }
   const redProof = record.red_proof;
+  // The excerpt belongs to the proof, not to a nicer message: `frozen-acceptance.json`
+  // carries it verbatim into the Done gate, so a proof without one cannot be
+  // certified and the audit says so with the same code as a missing proof.
   if (
     !redProof ||
     typeof redProof.failed_command !== "string" ||
     redProof.failed_command.length === 0 ||
     typeof redProof.exit_code !== "number" ||
-    redProof.exit_code === 0
+    redProof.exit_code === 0 ||
+    typeof redProof.output_excerpt !== "string" ||
+    redProof.output_excerpt.trim().length === 0
   ) {
     flags.push({ code: "red-missing", severity: "warning" });
   }

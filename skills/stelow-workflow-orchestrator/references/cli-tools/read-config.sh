@@ -83,9 +83,11 @@ stelow_read_review_mode() {
   stelow_config review_mode "Product Spec + Interface + Scopes"
 }
 
-# Public: read red_first kill-switch (default: strict on production, advisory on experimental).
-# Single source: Workflow.config.red_first. STELOW_RED_FIRST env overrides
-# any stored value (enforced here and by `stelow config get red_first`).
+# Public: read the red_first kill-switch.
+# Single source: the resolution contract is stated once in stelow.schema.json
+# (config.red_first): env > stored > quality default, and `off` only when one
+# of them literally says off. This function reads it, never extends it.
+# `stelow config get red_first` is the tested form of the same contract.
 stelow_read_red_first() {
   case "${STELOW_RED_FIRST:-}" in
     strict|advisory|off) echo "$STELOW_RED_FIRST"; return ;;

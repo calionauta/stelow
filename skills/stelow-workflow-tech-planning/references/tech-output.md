@@ -80,7 +80,7 @@ state dir (`scope-1` → `scopes/scope-1.json`):
   "target_files": ["path/to/area.ts"],
   "test_map": { "tests/scope-area.test.ts": ["Observable outcome 1", "Observable outcome 2"] },
   "freeze_sha": "<sha-of-frozen-acceptance-text>",
-  "red_proof": { "failed_command": "npm test -- scope-area", "exit_code": 1 },
+  "red_proof": { "failed_command": "npm test -- scope-area", "exit_code": 1, "output_excerpt": "AssertionError: expected 200, got 500" },
   "baseline": { "npm test -- scope-area": 1 }
 }
 ```
@@ -92,9 +92,19 @@ fail-observed evidence: every criterion must map to at least one test —
 **AC-sem-teste=reject** (a scope with an unmapped criterion does not
 execute). `freeze_sha` pins the frozen acceptance text (tests freeze
 here — never edit the test to make it pass). `red_proof` records the
-observed FAIL before the fix. `baseline` records pre-change verify exit
-codes. A scope without its contract file executes against prose only —
-hosts surface that as an explicit condition instead of guessing.
+observed FAIL before the fix, and its `output_excerpt` is the failing run's
+own words — the one part of the proof a reader can check without trusting the
+author. `baseline` records pre-change verify exit codes. A scope without its
+contract file executes against prose only — hosts surface that as an explicit
+condition instead of guessing.
+
+Closing publishes these facts once: `stelow scope done` unions every closed
+scope's contract into the card's `<state dir>/frozen-acceptance.json`, the
+single file a Done gate reads (`cli-tools/goals.md`, schema
+`#/definitions/frozen-acceptance`). Planning owes the contracts that union is
+built from, which is why a scope that closes with no
+`scopes/{scope-id}.json` cannot freeze instead of quietly contributing
+nothing.
 
 **After persisting:**
 - explicitly provide the saved path

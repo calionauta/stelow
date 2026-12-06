@@ -166,7 +166,7 @@
                 "advisory",
                 "off"
               ],
-              "description": "Fail-observed enforcement: strict=BLOCK without red_proof+freeze+baseline+no-test-edit, advisory=WARN+log, off=skip. Default strict on quality production, advisory on experimental; STELOW_RED_FIRST env overrides."
+              "description": "Fail-observed enforcement. strict=BLOCK without red_proof+freeze+baseline+no-test-edit, advisory=WARN+log, off=skip. THE CONTRACT, stated here once and read by every host as `stelow config get red_first`: resolution order is (1) STELOW_RED_FIRST when it names a mode, (2) this field when it names a mode, (3) the quality default — production=strict, experimental=advisory, quality unknown or absent=strict. off is reachable ONLY by one of those three naming it: a missing or unknown value, an `auth` posture, or a defined review_gates are never read as off, because the posture of the work does not describe the evidence a close requires. Readers point here instead of restating the order (references/cli-tools/read-config.md)."
             },
             "guard_judge": {
               "type": "string",
@@ -545,8 +545,8 @@
         },
         "red_proof": {
           "type": "object",
-          "description": "Observed FAIL before the fix: the mutation/command that failed and its non-zero exit.",
-          "required": ["failed_command", "exit_code"],
+          "description": "Observed FAIL before the fix: the mutation/command that failed, its non-zero exit, and the failing output. The excerpt is required because a Done gate that certifies a red proof must quote it: a fail nobody can read back is an assertion, not an observation.",
+          "required": ["failed_command", "exit_code", "output_excerpt"],
           "properties": {
             "failed_command": {
               "type": "string",
@@ -557,7 +557,9 @@
               "not": { "const": 0 }
             },
             "output_excerpt": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "description": "The failing run's own words (assertion message, error line). Carried verbatim into frozen-acceptance.json so the reader never has to trust a summary."
             }
           }
         },
@@ -568,6 +570,61 @@
           "additionalProperties": {
             "type": "integer"
           }
+        }
+      }
+    },
+    "frozen-acceptance": {
+      "type": "object",
+      "description": "`<state dir>/frozen-acceptance.json` — a card's ONE frozen technical acceptance snapshot, written by `stelow scope done` (and rebuildable with `stelow freeze`). It is the projection a host's Done gate reads, so the per-scope contracts and Records stay the evidence and no reader has to join them itself. Every field below is a union over the card's closed scopes, resolved in the card's TRACKED scope order (`wf.scopes`) — sync order, not close order, because that is the order the writer walks and a scope's Record carries no close time it sorts by; a parallel batch that closes out of track order therefore resolves to the later tracked scope, which is the rule stated in each field rather than an accident. `red_proof` is the one field that is not a union: one snapshot certifies one card, so it carries the last certifying proof in that same order.",
+      "required": ["baseline", "test_map", "red_proof", "freeze_sha"],
+      "properties": {
+        "baseline": {
+          "type": "object",
+          "description": "Union of every closed scope's pre-change verify exits ({command: exitCode}). A command two scopes ran keeps the LAST scope in tracked order that recorded it — the same order the rest of the snapshot resolves in.",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "test_map": {
+          "type": "array",
+          "description": "Union of every closed scope's test_map as a LIST (the per-scope contract holds it as an object keyed by test file): one entry per test, carrying the criteria that test guards (two scopes guarding the same test merge their criteria rather than publishing it twice). A list, not a map, so any reader walks it without a second shape.",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["test", "criteria"],
+            "additionalProperties": false,
+            "properties": {
+              "test": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The proving test (file path or command) as the scope's contract names it."
+              },
+              "criteria": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                },
+                "description": "The acceptance criteria this test guards, verbatim from the contract."
+              }
+            }
+          }
+        },
+        "red_proof": {
+          "$ref": "#/definitions/scope-contract/properties/red_proof"
+        },
+        "freeze_sha": {
+          "type": "string",
+          "minLength": 1,
+          "description": "FULL 40-character HEAD sha at the moment the snapshot was written. Full, not short, because readers compare it to `git rev-parse HEAD` with ==, and a short sha never equals a full one — a freeze recorded short refuses every Done as 'the checkout moved'."
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The scope ids that contributed, in the order the card tracks its scopes — provenance for a reader asking which scope proved which fact. Not required by any gate, so a reader that only gates may ignore it."
         }
       }
     }

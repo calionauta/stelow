@@ -36,7 +36,11 @@ const GOOD: ScopeContract = {
     "tests/auth.test.ts": ["Login returns 200 with token", "Logout clears session"],
   },
   freeze_sha: "abc123",
-  red_proof: { failed_command: "npm test -- auth", exit_code: 1 },
+  red_proof: {
+    failed_command: "npm test -- auth",
+    exit_code: 1,
+    output_excerpt: "AssertionError: expected 200, got 500",
+  },
   baseline: { "npm test -- auth": 1 },
 };
 
@@ -61,7 +65,10 @@ describe("scope contract red-first (P-1 fail-observed)", () => {
     const { freeze_sha: _f, ...noFreeze } = GOOD;
     expect(validateScopeContract(noFreeze as ScopeContract).ok).toBe(false);
     expect(
-      validateScopeContract({ ...GOOD, red_proof: { failed_command: "", exit_code: 0 } }).ok,
+      validateScopeContract({
+        ...GOOD,
+        red_proof: { failed_command: "", exit_code: 0, output_excerpt: "" },
+      }).ok,
     ).toBe(false);
     expect(validateScopeContract({ ...GOOD, baseline: {} }).ok).toBe(false);
   });
@@ -81,6 +88,21 @@ describe("scope contract red-first (P-1 fail-observed)", () => {
     expect(verdict.errors.join("\n")).toContain("npm run lint -- auth");
   });
 
+  it("rejects a red proof with no quoted failing output", () => {
+    // Bug it catches: the proof certifies a FAIL nobody can read back, and the
+    // snapshot a host's Done gate reads copies that proof verbatim — so the
+    // contract would freeze into an uncertifiable snapshot and the refusal
+    // would land at Done, far from the scope that owed the excerpt.
+    for (const excerpt of [undefined, "", "   "]) {
+      const verdict = validateScopeContract({
+        ...GOOD,
+        red_proof: { failed_command: "npm test -- auth", exit_code: 1, output_excerpt: excerpt as string },
+      });
+      expect(verdict.ok, `excerpt ${JSON.stringify(excerpt)}`).toBe(false);
+      expect(verdict.errors.join("\n")).toContain("output_excerpt");
+    }
+  });
+
   it("keeps schema and types in parity on required contract fields", () => {
     const def = loadSchemaScopeContract();
     for (const field of [
@@ -94,5 +116,11 @@ describe("scope contract red-first (P-1 fail-observed)", () => {
       expect(def.properties[field], `schema property ${field}`).toBeTruthy();
       expect(def.required ?? [], `schema required ${field}`).toContain(field);
     }
+    // Parity reaches into the proof too: types/stages.ts requires the excerpt,
+    // so the schema must require it, or one reader certifies what the other
+    // refuses.
+    const redProof = def.properties["red_proof"] as { properties: Record<string, unknown>; required?: string[] };
+    expect(redProof.properties["output_excerpt"]).toBeTruthy();
+    expect(redProof.required ?? []).toContain("output_excerpt");
   });
 });

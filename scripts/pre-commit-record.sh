@@ -56,6 +56,9 @@ for FILE in $STELOW_FILES; do
         if (rec.verified !== true) missing.push('verified');
         const rp = rec.red_proof ?? {};
         if (!rp.failed_command || typeof rp.exit_code !== 'number' || rp.exit_code === 0) missing.push('red_proof');
+        // The snapshot a Done gate reads quotes this verbatim, so a proof with
+        // nothing to quote cannot be certified.
+        else if (typeof rp.output_excerpt !== 'string' || rp.output_excerpt.trim() === '') missing.push('red_proof.output_excerpt');
         if (!rec.freeze_sha) missing.push('freeze_sha');
         if (!rec.baseline || typeof rec.baseline !== 'object' || Object.keys(rec.baseline).length === 0) missing.push('baseline');
         if (missing.length > 0) {
