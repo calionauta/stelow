@@ -97,7 +97,40 @@ function seedScopes(
   mkdirSync(join(statedir, "plans"), { recursive: true });
   writeFileSync(join(statedir, "plans", "spec-tech_v1.md"), spec);
   expect(run(wd, ["sync-scopes"], { STELOW_STATEDIR: statedir }).status).toBe(0);
+  writeContracts(statedir, spec);
   return { wd, statedir };
+}
+
+/**
+ * One frozen contract per scope, at `<statedir>/scopes/<id>.json`.
+ *
+ * `scope done` projects the card's frozen acceptance from these, so a fixture
+ * that closes a scope without one is a fixture that models a card nobody could
+ * ever freeze — the close would refuse on the contract path, not on the
+ * red-first rule the test is about.
+ */
+const SCOPE_CONTRACT = {
+  acceptance_criteria: ["the scope closes"],
+  verify_commands: ["npm test"],
+  target_files: ["src/scope.ts"],
+  test_map: { "tests/scope.test.ts": ["the scope closes"] },
+  freeze_sha: "abc123",
+  red_proof: {
+    failed_command: "npm test",
+    exit_code: 1,
+    output_excerpt: "not ok 1 - the scope closes",
+  },
+  baseline: { "npm test": 1 },
+};
+
+function writeContracts(statedir: string, spec: string): void {
+  mkdirSync(join(statedir, "scopes"), { recursive: true });
+  for (const match of spec.matchAll(/\[SCOPE-(\d+)\]/g)) {
+    writeFileSync(
+      join(statedir, "scopes", `scope-${match[1]}.json`),
+      JSON.stringify(SCOPE_CONTRACT, null, 2),
+    );
+  }
 }
 
 function trackingOf(wd: Workdir): { workflows: Array<{ scopes: Array<Record<string, unknown>> }> } {
@@ -118,7 +151,11 @@ function statusOf(wd: Workdir, id: string): unknown {
 
 const FULL_RECORD = {
   verified: true,
-  red_proof: { failed_command: "npm test -- auth", exit_code: 1 },
+  red_proof: {
+    failed_command: "npm test -- auth",
+    exit_code: 1,
+    output_excerpt: "AssertionError: expected 200, got 500",
+  },
   freeze_sha: "abc123",
   baseline: { "npm test -- auth": 1 },
 };

@@ -585,6 +585,17 @@ X ago" + inventory dialog) — silent syncs become mystery meat otherwise.
   generic `thread.start failed` wrapper that would keep respawning a
   permanent provider refusal. Deterministic failures fail fast — backoff
   never fixes the same input failing twice.
+- **Retryability is a rule about causes, not about noise**: what the recorder
+  classifies as a benign engine warning spends no attempt, backoff or inbox row
+  (§9 carries that anti-pattern and its closed list).
+- **One rule, one clause per prompt.** A rule stated twice in one prompt is
+  two clauses that can drift apart, and the model reads both — a build
+  completion clause once carried the same advisory rule in two consecutive
+  sentences plus a re-statement of a rule the prompt already shipped. State
+  each rule once and reference its owner (a shared const, a skill line)
+  rather than restating it; a shrink pass that removes characters must leave
+  a pin naming every rule it had to keep, or the next pass finishes by
+  deleting one.
 - **Let models veto, never act, where a heuristic owns the decision.**
   When deterministic rules already decide (e.g. idle resume on fresh
   output within budget), a model judgment may only cancel a cleared
@@ -917,8 +928,47 @@ service is part of the contract. Keep regex pins for topology, counts, and
 terminal refusals; behavior belongs in executable tests. Mirror the pattern
 rather than copying the code.
 
+### A dedupe key keeps the identity it hashed
+
+The same claim from the other end: if the mark above answers "is this the
+version the reader saw", a dedupe key answers "are these two the same
+failure", and masking is where that answer goes wrong.
+
+- **Mask what varies per occurrence, never what distinguishes two items.** A
+  digit mask that stopped retry counts from splitting one cause also swallowed
+  the status code, so `request failed with status 500` and `…404` hashed to one
+  key while the module's own contract promised two different failures would
+  not: one row, two bugs, and the number the reader needed was the field the
+  mask deleted. Nothing failed loudly — the grouping test passed, because it
+  only asserted that two runs with different durations grouped.
+- **Capture the distinguishing value beside the mask, at the position it
+  occupies**, instead of loosening the mask. The code is read out where
+  `status`, `HTTP` or `response code` stands and kept as its own field; every
+  other number still masks, which is the property the mask exists for. A test
+  must pin both halves — that the durations still group AND that the codes
+  split — or the next tidy-up re-masks the field the split depended on.
+- **The key is a claim about identity, so a hidden field is a silent merge.**
+  No surface can notice afterwards: every reader of the key agrees with every
+  other, and the disagreement is with the items themselves.
+
 ## 9. Anti-patterns (each paid for at least once)
 
+- **The engine's own benign warnings treated as host faults.** A host that
+  funnels every `window.onerror` (or every warning its runtime emits) into the
+  error kind people triage makes its loudest row unactionable. Measured on one
+  installation: the error channel held exactly ONE distinct cause, 163
+  occurrences across 10.6 seconds of wall time, and the message was
+  `ResizeObserver loop completed with undelivered notifications.` — the
+  browser's own layout notice, naming no component and no bug. One
+  unactionable entry is 100% of the channel, so nothing in it was ever worth
+  triaging, and a channel whose contents are noise teaches everyone to skip the
+  channel. Classify at the recorder, before the row is written: match the exact
+  sentence (both `ResizeObserver` warnings, a deprecation notice), log nothing
+  the reader would triage, and return early — kept apart from the retry rule in
+  §6, which is why it costs no attempt, no backoff and no inbox row. Match the
+  sentence, never the subject: a message that merely mentions an observer is
+  still a real failure and must still report, so the benign list is a closed
+  set of full strings with its own test, not a keyword.
 - **A rule that trusts a signal nobody refreshes.** The sharpest one here,
   because it wore the costume of a fix. A liveness rule read the run ledger and
   correctly concluded "a run is live"; the ledger was written in exactly one
@@ -948,11 +998,6 @@ rather than copying the code.
 - Blanket inbox resolution (per-kind, §3).
 - Compat shims for dead RPCs (delete, don't shim).
 - Status changes from activity signals (§2).
-- Compat `fr` units stretching kanban columns (bounded minmax instead).- Second workflow database beside `stelow.json`/`.stelow/` (they stay the
-  source of truth).
-- Hand-editing `current_stage` (only `advance` writes it).
-- Blanket inbox resolution (per-kind, §3).
-- Compat shims for dead RPCs (delete, don't shim).
 - Compat `fr` units stretching kanban columns (bounded minmax instead).
 - Inferring completion from stage + idle instead of an explicit
   worker commit verified in code (§2).
@@ -1316,6 +1361,13 @@ and the paragraph is what the reader reads.
 satisfied every machine rule above for months. A test can insist there is one
 place to change a word; it cannot insist the word is right, and a test that tried
 would just encode one person's taste as a gate.
+
+**An identity key is a vocabulary on the same terms.** A cause key, a dedupe
+hash or an event id is derived AND compared by one owner, and it is built from
+the fields that tell two items apart. A mask that drops a distinguishing field
+merges two items into one row with no reader able to see it, and two surfaces
+built on that one key agree with each other while both are wrong — §8 carries
+the mask rule and the test shape that keeps a status code out of the mask.
 
 ## 14. Execution adapters and canonical stage data
 

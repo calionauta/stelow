@@ -61,7 +61,10 @@ From the scope definition in spec-tech.md, extract:
 Canonical: `../../stelow-workflow-testing-ai-code/references/guard-contract.md`.
 Build the guard from the `test_map` BEFORE implementing (AC-without-test=reject).
 Order: GUARD → RED (`red_proof`) → FREEZE (`freeze_sha`) → PASS → BASELINE.
-`scope done` collects `verified + red_proof + freeze_sha + baseline` under `red_first=strict`. Detalhe do Record: `records-and-tasks.md`.
+`scope done` collects `verified + red_proof + freeze_sha + baseline` under
+`red_first=strict`, then rebuilds the card's `frozen-acceptance.json` from it
+(`stelow freeze` does the same after a later commit). Record detail:
+`records-and-tasks.md`.
 
 ---
 

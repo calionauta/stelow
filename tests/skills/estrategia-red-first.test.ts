@@ -33,7 +33,11 @@ const GOOD: ScopeContract = {
     "tests/auth.test.ts": ["Login returns 200 with token", "Logout clears session"],
   },
   freeze_sha: "abc123",
-  red_proof: { failed_command: "npm test -- auth", exit_code: 1 },
+  red_proof: {
+    failed_command: "npm test -- auth",
+    exit_code: 1,
+    output_excerpt: "AssertionError: expected 200, got 500",
+  },
   baseline: { "npm test -- auth": 1 },
 };
 
@@ -52,7 +56,11 @@ describe("estrategia red-first: contract verdicts (production code)", () => {
     expect(
       validateScopeContract({
         ...GOOD,
-        red_proof: { failed_command: "npm test -- auth", exit_code: 0 },
+        red_proof: {
+          failed_command: "npm test -- auth",
+          exit_code: 0,
+          output_excerpt: "AssertionError: expected 200, got 500",
+        },
       }).ok,
     ).toBe(false);
     const { red_proof: _r, ...noRed } = GOOD;
@@ -79,7 +87,11 @@ describe("estrategia red-first: gates decide BLOCK on mutated evidence (producti
     expect(validateScopeContract(GOOD).ok).toBe(true);
     const fabricated = validateScopeContract({
       ...GOOD,
-      red_proof: { failed_command: "npm test -- never-ran", exit_code: 1 },
+      red_proof: {
+        failed_command: "npm test -- never-ran",
+        exit_code: 1,
+        output_excerpt: "AssertionError: expected 200, got 500",
+      },
     });
     expect(fabricated.ok).toBe(false);
     expect(fabricated.errors.join("\n")).toContain("baseline");
@@ -88,7 +100,11 @@ describe("estrategia red-first: gates decide BLOCK on mutated evidence (producti
   it("audit flags baseline-empty / red-missing as warnings and frozen-edited as block", () => {
     const evidence = {
       verified: true,
-      red_proof: { failed_command: "npm test -- auth", exit_code: 1 },
+      red_proof: {
+        failed_command: "npm test -- auth",
+        exit_code: 1,
+        output_excerpt: "AssertionError: expected 200, got 500",
+      },
       freeze_sha: "abc123",
       baseline: { "npm test -- auth": 1 },
       test_sha: "abc123",
@@ -100,7 +116,11 @@ describe("estrategia red-first: gates decide BLOCK on mutated evidence (producti
     expect(
       codes({
         ...evidence,
-        red_proof: { failed_command: "npm test -- auth", exit_code: 0 },
+        red_proof: {
+          failed_command: "npm test -- auth",
+          exit_code: 0,
+          output_excerpt: "AssertionError: expected 200, got 500",
+        },
       }),
     ).toContain("red-missing");
     const { red_proof: _dropped, ...noRed } = evidence;

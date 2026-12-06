@@ -61,8 +61,10 @@ stelow_read_exploration_count() { stelow_config exploration_count 3; }
 stelow_read_exploration_hybrid() { stelow_config exploration_hybrid true; }
 # Deprecated alias (one release line): stelow_read_appetite() { stelow_config appetite Core; }
 stelow_read_review_mode() { stelow_config review_mode "Product Spec + Interface + Scopes"; }
-# Kill-switch (single source: config.red_first; strict on production,
-# advisory on experimental; STELOW_RED_FIRST env overrides stored value).
+# Kill-switch. The resolution contract is stated ONCE, in
+# stelow.schema.json -> definitions.workflow.properties.config.properties.red_first
+# (env > stored > quality default; `off` only when one of them literally says
+# off). This wrapper reads that contract, it does not restate or extend it.
 stelow_read_red_first() {
   case "${STELOW_RED_FIRST:-}" in
     strict|advisory|off) echo "$STELOW_RED_FIRST"; return ;;
