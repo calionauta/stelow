@@ -1378,6 +1378,18 @@ stage identity, phase, routing, owner skill, and execution requirements;
 profiles. Hosts consume the generated `stage-catalog.json` rather than copying
 stage literals or parsing YAML.
 
+The catalog also carries each stage's question contract, and one field of it
+decides an ask the host would otherwise make. A question may declare
+`answered_by_config`, the key of a workflow configuration field
+(`stelow.schema.json`, `/definitions/workflow/properties/config`) whose declared
+value answers it. A host that holds a value for that key must not ask, and it
+decides that from the key alone — never from the question's id or its meaning.
+Such an entry declares no `gate` and no `receipt`, because the configuration is
+the record; an entry that declares no `answered_by_config` is still owed, and
+the host asks it. The declaration habits of a card — verification rigor, how
+many directions to compare, how much human review — are written at creation,
+so the card's own configuration answers them and the run must not ask again.
+
 An adapter publishes capabilities and implements `run`, `status`, `resume`,
 `cancel`, and `result`. Required capabilities are negotiated before start.
 Missing capabilities produce a named refusal or a documented coordinator-owned

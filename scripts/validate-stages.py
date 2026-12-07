@@ -54,6 +54,31 @@ def recipe_conditions() -> set[str]:
     return set(declared)
 
 
+def answerable_config_keys() -> set[str]:
+    """The configuration fields a question may name as the one that answers it.
+
+    `stelow.schema.json` owns the workflow configuration, so a question that
+    claims a field answers it must name a field that schema declares. A typo
+    here is unreadable in exactly the way that matters: the host looks the key
+    up, finds nothing, and asks the question the card had already answered —
+    with every gate green. A deprecated field is refused for the same reason:
+    it still parses, so it would look like a working answer while the ladder it
+    belongs to is retired.
+    """
+    try:
+        schema = json.loads((REPO / "stelow.schema.json").read_text())
+        declared = schema["definitions"]["workflow"]["properties"]["config"]["properties"]
+    except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        fail(f"stelow.schema.json: cannot read the workflow configuration: {exc}")
+    keys = {
+        key for key, spec in declared.items()
+        if not (isinstance(spec, dict) and spec.get("deprecated"))
+    }
+    if not keys:
+        fail("stelow.schema.json: the workflow configuration declares no field")
+    return keys
+
+
 def fail(message: str) -> None:
     raise ValueError(message)
 
@@ -229,6 +254,7 @@ def validate_stages() -> dict:
         fail("stages.yaml: invalid or duplicate phase")
     recipes = load_recipes()
     conditions = recipe_conditions()
+    answerable = answerable_config_keys()
     for recipe_id, recipe in recipes.items():
         validate_recipe(recipe_id, recipe, conditions)
     stages = data.get("stages")
@@ -283,6 +309,15 @@ def validate_stages() -> dict:
             candidates = [REPO / "skills" / skill / playbook, REPO / "skills" / playbook, REPO / "skills/stelow-workflow-orchestrator" / playbook]
             if not any(candidate.is_file() for candidate in candidates):
                 fail(f"stage {name}: missing playbook {playbook}")
+        for question in stage.get("questions") or []:
+            answering = question.get("answered_by_config")
+            if answering is not None and answering not in answerable:
+                fail(
+                    f"stage {name}: question {question.get('id')} names {answering!r} as the field that "
+                    f"answers it, and the workflow configuration declares no such field "
+                    f"({', '.join(sorted(answerable))}) — a host would find no value, ask a question the "
+                    f"configuration already answered, and no gate would notice"
+                )
     for intent, route in (data.get("routes", {}).get("intents", {}) or {}).items():
         if any(target not in names for target in route):
             fail(f"route {intent}: unknown stage")
