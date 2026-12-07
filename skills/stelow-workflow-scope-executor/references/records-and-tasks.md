@@ -158,19 +158,67 @@ if (wf?.scopes) {
 
 | Source | Origin | When to use |
 |---|---|---|
-| `planned` | Parsed from the `\| # \| Task \| ... \|` table in spec-tech.md (see `../../stelow-workflow-tech-planning/references/scopes-and-sequencing.md#Scope Detail Template`). | Tasks defined at planning time. |
+| `planned` | The rows `declaredTasks` carries — the `\| # \| Task \| ... \|` table in spec-tech.md, copied by `stelow sync-scopes` (see `../../stelow-workflow-tech-planning/references/scopes-and-sequencing.md#Scope Detail Template`). | Tasks defined at planning time, claimed by the worker. |
 | `discovered` | Appended by the executor (LLM child) during execution when reality reveals new work — a test flake, a missing index on a slow query, a refactor needed for the ACs. | Always requires a `note:` explaining the trigger. |
+
+**The plan's Tasks table is a declaration, not a claim.**
+
+`stelow sync-scopes` copies each scope's Tasks table into
+`wf.scopes[i].declaredTasks` (`[{id, name}]`, statusless). That is a projection
+of the document, kept apart from `tasks` on purpose: no surface may read a row
+the plan declares as work somebody did, and a card may not reach a completed
+stage with every declared task still open.
+
+| Layer | Field | Written by |
+|---|---|---|
+| Declared | `declaredTasks[]` | the plan, copied by `stelow sync-scopes` |
+| Claimed | `tasks[]`, `source: planned` | the worker, `stelow scope seed-tasks` |
+| Discovered | `tasks[]`, `source: discovered` + `note` | the worker, mid-execution |
+
+A declared row becomes work only when the worker claims it. `stelow scope done`
+refuses in two ways, and each refusal names its exit:
+
+- **Open tasks** — `holds N open task(s)` — resolve each with
+  `stelow scope seed-tasks --scope <id> --tasks '<every planned task you seeded,
+  the open ones set done or skipped>'`. `seed-tasks` has no partial mode: it sets
+  `tasks[]` to exactly what you pass plus the discovered rows, so passing only
+  the open ids would delete the finished rows the audit reads.
+- **Declared but unclaimed** — `holds N task(s) the spec declares but no worker
+  claimed` — claim each with `stelow scope seed-tasks`, passing every planned
+  task you seeded and adding the unclaimed rows with a status (claiming one
+  `skipped` is a claim: it says the worker saw the row and decided; a partial
+  list would delete the rows you already seeded, as above). Or drop
+  the row in the plan's Tasks table with the reason recorded there — in the
+  plan's revision note or the scope's `iteration-state-{SCOPE-ID}.md` — and
+  re-run `stelow sync-scopes`. Dropping is the only plan-side exit: a row kept
+  under a new id still declares work, so a renumber refuses until that id is
+  claimed too. An in-place table edit reaches the tracker on
+  the next sync (it re-reads `declaredTasks` only), so it never re-parses the
+  other scopes back to `pending` the way a new plan revision does. Editing a
+  row's text is not an exit by itself: the id stays declared, so claim the
+  adapted row too.
+
+Neither guard is a formality. A scope closed over an unclaimed row reports work
+nobody picked up, and the audit reads it as progress it can never confirm.
 
 **Seeding planned tasks (scope start, in Step 3c):**
 
-After parsing the scope body for the Tasks table, seed via the single
-writer — never hand-edit tracking (see `stelow scope seed-tasks` for the
-guard contract: non-empty list, id+name, planned|discovered sources,
+Claim the scope's declared rows (`wf.scopes[i].declaredTasks`) via the single
+writer — never hand-edit tracking (see `stelow scope seed-tasks` for the guard
+contract: non-empty list, id+name, planned|discovered sources,
 pending|done|skipped statuses, trigger note required for discovered):
+
+`declaredTasks` carries the `id` and `name` only — the id being the row's first
+cell as written (`3.1`, `T1`; a cell that is not a plain token is not a task
+row, and `sync-scopes` warns about the rows it could not read). The rest of each
+row — `components`, `risk`, the Done Criterion that makes it checkable — still
+comes from the plan's Tasks table (`../../stelow-workflow-tech-planning/references/scopes-and-sequencing.md#Scope Detail Template`).
+Seeding `[{id, name}]` alone is legal but throws that detail away, so read the
+table for it and keep the ids you claimed identical to `declaredTasks`.
 
 ```bash
 stelow scope start --scope "{SCOPE-ID}" --start-sha "$SCOPE_START_SHA"
-stelow scope seed-tasks --scope "{SCOPE-ID}" --tasks '{TASKS_JSON_FROM_PARSED_TABLE}'
+stelow scope seed-tasks --scope "{SCOPE-ID}" --tasks '{TASKS_JSON_FROM_PLAN_TABLE}'
 # e.g. [{id:'3.1', name:'SQLite migration', source:'planned', status:'pending', risk:2}, ...]
 ```
 

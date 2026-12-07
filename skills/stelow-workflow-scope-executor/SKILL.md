@@ -182,7 +182,9 @@ with an empty scope list).
 
 `scripts/stelow sync-scopes` is the single canonical parser for `[SCOPE-N]`
 blocks. It returns scopes containing `id`, `type`, `name`, `blockedBy`,
-`targetFiles`, and `maxIterations`, with every scope set to `status: 'pending'`.
+`targetFiles`, and `maxIterations`, with every scope set to `status: 'pending'`,
+plus `declaredTasks` — the scope's Tasks-table rows as `[{id, name}]`,
+statusless, which is where the rows you must claim come from.
 All hosts shell out to it — there is no per-host parser and no compiled
 artifact to install. Discovery is by convention:
 `.stelow/{date}/{hash}/plans/spec-tech_*.md`, with the `wf.specTechFile`

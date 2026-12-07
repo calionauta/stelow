@@ -7,6 +7,28 @@ All notable changes to this project are documented in this file, following
 
 ### Added
 
+- **A spec's Tasks table is a projection, not a claim.** A host could read the
+  tasks a technical spec declares and present them as pending work nobody ever
+  executed, and a scope could close with every declared row still open. The plan
+  is now copied, statusless, into `wf.scopes[i].declaredTasks` by the single
+  canonical parser (`stelow sync-scopes`), kept apart from `tasks` so no surface
+  can read a declaration as progress; a declared row becomes work only when a
+  worker claims it with `stelow scope seed-tasks`. `stelow scope done` refuses
+  while a declared id has no claimed task, naming both exits: claim it (a
+  `skipped` claim counts — the worker saw the row and decided), or drop it from
+  the plan's Tasks table with the reason recorded there and re-run
+  `stelow sync-scopes`, which refreshes `declaredTasks` alone so an
+  in-place edit never re-parses the other scopes back to `pending` the way a new
+  plan revision does (dropping is the only plan-side exit: a row kept under a
+  new id still declares work, and editing a row's text keeps its id declared, so
+  claim the adapted row too). The id is the row's first cell as
+  written (`3.1`, `T1`), and a row whose first cell is not a plain token is
+  warned about instead of dropped — the same parser already refuses to sync zero
+  scopes from a spec that names them. The open-task refusal names its own writer
+  and the rows to pass for the same reason: a guard with no exit is a bug here
+  too, and `seed-tasks` replaces the planned list, so obeying it with only the
+  open ids would delete the finished rows the audit reads.
+
 - **A question says which configuration field already answered it.** A card
   chose verification rigor, how many directions to compare and how much human
   review when it was created, and the run asked all three again: the catalog

@@ -146,6 +146,23 @@ for SCOPE_LINE in $(grep -n "^### " "$SPEC_TECH" | sed 's/:.*//'); do
   if ! tail -n +$SCOPE_LINE "$SPEC_TECH" | head -80 | grep -q "^| # .* Task "; then
     echo "VALIDATION_WARN: scope at line $SCOPE_LINE has no Tasks table (Shape Up hill chart). Consider adding one for runtime tracking."
   fi
+  # Every Tasks row needs its id in the first cell (`3.1`, `T1`): `sync-scopes`
+  # copies those cells into `declaredTasks`, and that field is the only input to
+  # the close guard. A row whose first cell is decorated (`**Total**`) declares
+  # nothing — work nobody can claim. WARN, and name the cells.
+  BAD_IDS=$(tail -n +$SCOPE_LINE "$SPEC_TECH" | head -80 | awk -F'|' '
+    /^### / || /^\[SCOPE-/ { if (in_tasks) exit }
+    /^\|[[:space:]]*#/ { in_tasks = 1; next }
+    in_tasks && /^\|/ {
+      id = $2; gsub(/^[[:space:]]+|[[:space:]]+$/, "", id)
+      if (id ~ /^:?-+:?$/ || id == "") next
+      if (id !~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/) bad = bad (bad == "" ? "" : ", ") id
+    }
+    END { print bad }
+  ')
+  if [ -n "$BAD_IDS" ]; then
+    echo "VALIDATION_WARN: scope at line $SCOPE_LINE has Tasks rows whose first cell is not an id ($BAD_IDS) — sync-scopes cannot declare them."
+  fi
 done
 
 # Check sequencing with real lane computation (collisions + landing order).
