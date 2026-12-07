@@ -81,7 +81,7 @@
     },
     "question": {
       "type": "object",
-      "required": ["id", "kind", "gate", "modes", "receipt"],
+      "required": ["id", "kind", "modes"],
       "additionalProperties": false,
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
@@ -91,8 +91,23 @@
         "appetite": { "type": "array", "items": { "enum": ["Lean", "Core", "Complete"] }, "deprecated": true },
         "exploration_min_count": { "type": "integer", "minimum": 1, "maximum": 5 },
         "evidence": { "type": "string" },
-        "receipt": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*\\.\\.)[^ ]+$" }
-      }
+        "receipt": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*\\.\\.)[^ ]+$" },
+        "answered_by_config": {
+          "description": "The workflow configuration field that answers this question, named by its key in `stelow.schema.json` (`/definitions/workflow/properties/config`). When the configuration declares a value for that key the question is already answered and a host must not ask it — the host reads the key, not the question's meaning. A question with no configured answer declares no key and stays owed. Such an entry owns no other record: it declares no `gate` and no `receipt`, and one that declares no `answered_by_config` must declare both.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "not": { "required": ["answered_by_config"] } },
+          "then": { "required": ["gate", "receipt"] }
+        },
+        {
+          "if": { "required": ["answered_by_config"] },
+          "then": { "allOf": [{ "not": { "required": ["gate"] } }, { "not": { "required": ["receipt"] } }] }
+        }
+      ]
     },
     "stage": {
       "type": "object",

@@ -50,13 +50,23 @@ export interface StageTransitionMap {
 export interface StageQuestion {
   id: string;
   kind: "human-ask" | "agent-receipt" | "skip";
-  gate: string;
+  /** Which review gate makes this ask human. Absent when `answered_by_config` owns the answer. */
+  gate?: string;
   modes: string[];
   /** @deprecated Use exploration_min_count. Kept for old states. */
   appetite?: string[];
   exploration_min_count?: number;
   evidence?: string;
-  receipt: string;
+  /** Where the answer is recorded. Absent when `answered_by_config` owns the answer. */
+  receipt?: string;
+  /**
+   * The workflow configuration field that answers this question, named by its
+   * key in `stelow.schema.json` (`/definitions/workflow/properties/config`).
+   * A host holding a value for that key skips the ask; it reads the key, never
+   * the question's meaning. A question with no configured answer declares none
+   * and stays owed.
+   */
+  answered_by_config?: string;
 }
 
 export interface StageExecution {

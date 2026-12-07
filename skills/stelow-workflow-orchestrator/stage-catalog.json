@@ -293,6 +293,47 @@
         "partition": "none",
         "permission_profile": "inherit"
       },
+      "questions": [
+        {
+          "id": "quality-declaration",
+          "kind": "human-ask",
+          "modes": [
+            "Auto",
+            "Product Spec Gate",
+            "Product Spec + Interface Gates",
+            "Product Spec + Interface + Scopes",
+            "Product Spec + Interface + Tech Review",
+            "Product Spec + Interface + Tech Review + Code Diff"
+          ],
+          "answered_by_config": "quality"
+        },
+        {
+          "id": "exploration-declaration",
+          "kind": "human-ask",
+          "modes": [
+            "Auto",
+            "Product Spec Gate",
+            "Product Spec + Interface Gates",
+            "Product Spec + Interface + Scopes",
+            "Product Spec + Interface + Tech Review",
+            "Product Spec + Interface + Tech Review + Code Diff"
+          ],
+          "answered_by_config": "exploration_count"
+        },
+        {
+          "id": "review-mode-declaration",
+          "kind": "human-ask",
+          "modes": [
+            "Auto",
+            "Product Spec Gate",
+            "Product Spec + Interface Gates",
+            "Product Spec + Interface + Scopes",
+            "Product Spec + Interface + Tech Review",
+            "Product Spec + Interface + Tech Review + Code Diff"
+          ],
+          "answered_by_config": "review_mode"
+        }
+      ],
       "blocked_tools": [],
       "allowed_tools": [
         "ask_user_question",

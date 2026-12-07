@@ -209,6 +209,27 @@ stages:
       partition: none
       permission_profile: inherit
 
+    # The declaration asks, machine-readable. `answered_by_config` names the
+    # workflow configuration field (`stelow.schema.json`,
+    # `/definitions/workflow/properties/config`) whose declared value IS the
+    # answer: a host that already holds a value for that key must not ask, and
+    # needs to know nothing about the question to decide that. Such an entry
+    # declares no gate and no receipt — the configuration is the record — so a
+    # question without such a key is still owed and a host still asks it.
+    questions:
+      - id: quality-declaration
+        kind: human-ask
+        modes: [Auto, "Product Spec Gate", "Product Spec + Interface Gates", "Product Spec + Interface + Scopes", "Product Spec + Interface + Tech Review", "Product Spec + Interface + Tech Review + Code Diff"]
+        answered_by_config: quality
+      - id: exploration-declaration
+        kind: human-ask
+        modes: [Auto, "Product Spec Gate", "Product Spec + Interface Gates", "Product Spec + Interface + Scopes", "Product Spec + Interface + Tech Review", "Product Spec + Interface + Tech Review + Code Diff"]
+        answered_by_config: exploration_count
+      - id: review-mode-declaration
+        kind: human-ask
+        modes: [Auto, "Product Spec Gate", "Product Spec + Interface Gates", "Product Spec + Interface + Scopes", "Product Spec + Interface + Tech Review", "Product Spec + Interface + Tech Review + Code Diff"]
+        answered_by_config: review_mode
+
     blocked_tools: []
     allowed_tools: [ask_user_question, read, grep, ls, subagent]
     preferred_tools: [read, grep]

@@ -7,6 +7,20 @@ All notable changes to this project are documented in this file, following
 
 ### Added
 
+- **A question says which configuration field already answered it.** A card
+  chose verification rigor, how many directions to compare and how much human
+  review when it was created, and the run asked all three again: the catalog
+  said only that a stage owed a question, never that one of them already had an
+  answer. A question entry may now declare `answered_by_config` — the key of a
+  workflow configuration field that answers it
+  (`stelow.schema.json` `/definitions/workflow/properties/config`), so a host
+  reads the key and never the question's id or meaning, and `setup` publishes
+  its three declaration asks with it. The configuration is the record, so such
+  an entry declares no `gate` and no `receipt`; an entry without the key is
+  still owed. `validate-stages.py` refuses a key the workflow configuration
+  does not declare, or one marked deprecated: a typo there reads as "not
+  answered" and nothing else in the pipeline would notice.
+
 - **The card's frozen acceptance is one file the methodology writes.** Every
   host's Done gate reads `<state dir>/frozen-acceptance.json`, and nothing
   produced it: the four evidence facts were only ever written per scope, so a
