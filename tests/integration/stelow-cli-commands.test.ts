@@ -389,7 +389,7 @@ describe("sync-scopes", () => {
     expect(scopes.map((s: any) => s.id)).toEqual(["scope-1", "scope-2"]);
     expect(scopes[0]).toMatchObject({ type: "feature", name: "Login", maxIterations: 5, status: "pending" });
     expect(Object.keys(scopes[0]).sort()).toEqual(
-      ["blockedBy", "id", "maxIterations", "name", "status", "targetFiles", "type"],
+      ["blockedBy", "declaredTasks", "id", "maxIterations", "name", "status", "targetFiles", "type"],
     );
     expect(scopes[0].targetFiles).toEqual(["src/auth/**"]);
     expect(scopes[1]).toMatchObject({ type: "optimization", maxIterations: 3 });
@@ -600,7 +600,11 @@ describe("scope", () => {
       writeFileSync(join(wd.dir, "stelow.json"), JSON.stringify(t, null, 2));
     };
     setScope((s) => { s.tasks = [{ id: "1.1", name: "x", status: "pending", source: "planned" }]; });
-    expect(run(wd, ["scope", "done", "--scope", "scope-1"], env).status).toBe(1);
+    // AC1 is "refuse, naming how to resolve them": a guard with no exit is the
+    // bug this ticket exists to remove, so pin the redirect, not only the exit.
+    const openRefusal = run(wd, ["scope", "done", "--scope", "scope-1"], env);
+    expect(openRefusal.status).toBe(1);
+    expect(openRefusal.stderr).toMatch(/seed-tasks --scope scope-1 --tasks '<every planned task you seeded/);
     setScope((s) => { s.tasks = [{ id: "1.1", name: "x", status: "done", source: "planned" }]; s.record = { verified: false }; });
     expect(run(wd, ["scope", "done", "--scope", "scope-1"], env).status).toBe(1);
     setScope((s) => { s.record = { ...FULL_RECORD }; });
@@ -642,6 +646,105 @@ describe("scope", () => {
     const tasks = JSON.parse(readFileSync(join(wd.dir, "stelow.json"), "utf8")).workflows[0].scopes.find((s: any) => s.id === "scope-1").tasks;
     expect(tasks.map((t: any) => t.id)).toEqual(["1.1"]);
     expect(tasks[0]).toMatchObject({ name: "Migration v2", source: "planned", status: "pending" });
+  });
+
+  const DECLARED_SPEC = [
+    "[SCOPE-1] Login",
+    "[TYPE] feature",
+    "Dependencies: none",
+    "",
+    "| # | Task | Components | Risk | Done Criterion | Order Rationale |",
+    "|---|------|-----------|------|----------------|-----------------|",
+    "| 1.1 | Index | db | 2 | index exists | first |",
+    "| 1.2 | Endpoint | api | 1 | 200 | after index |",
+    "",
+    "[SCOPE-2] Speed",
+    "Dependencies: none",
+    "",
+    "| AC | Check |",
+    "|----|-------|",
+    "| 2.1 | faster |",
+    "",
+    "[SCOPE-3] Migrate",
+    "Dependencies: none",
+    "",
+    "| # | Task | Components | Risk | Done Criterion | Order Rationale |",
+    "|---|------|-----------|------|----------------|-----------------|",
+    "| T1 | Copy rows | db | 2 | rows equal | only task |",
+    "",
+    "[SCOPE-4] Cleanup",
+    "Dependencies: none",
+    "",
+    "| # | Task | Components | Risk | Done Criterion | Order Rationale |",
+    "|---|------|-----------|------|----------------|-----------------|",
+    "| **Total** | 2 tasks | - | - | - | - |",
+    "",
+  ].join("\n");
+
+  it("refuses done on a task the spec declares but no worker claimed", () => {
+    // The bug this catches: the plan's Tasks table read as a checklist somebody
+    // executed. A scope whose declared rows were never seeded could close, so a
+    // card reached a completed stage with every task the spec declared open.
+    const { wd, statedir } = seedWithCustomSpec("scope-declared", DECLARED_SPEC);
+    const env = { STELOW_STATEDIR: statedir };
+    const sync = run(wd, ["sync-scopes"], env);
+    expect(sync.status).toBe(0);
+    expect(scopesOf(wd)[0].declaredTasks).toEqual([
+      { id: "1.1", name: "Index" },
+      { id: "1.2", name: "Endpoint" },
+    ]);
+    // Only a `#`/Task table declares tasks: reading a criteria table as rows
+    // would refuse a close over work the plan never declared.
+    expect(scopesOf(wd)[1].declaredTasks).toEqual([]);
+    // The id is the row's first cell as written, so a plan in another id
+    // dialect still declares its work and its scope still cannot close unclaimed.
+    expect(scopesOf(wd)[2].declaredTasks).toEqual([{ id: "T1", name: "Copy rows" }]);
+    // A row the parser cannot read is named, never dropped in silence: silence
+    // is what let a scope close over a declaration nothing could see.
+    expect(scopesOf(wd)[3].declaredTasks).toEqual([]);
+    expect(sync.stderr).toMatch(/scope-4: 1 Tasks-table row\(s\) have no plain id/);
+    expect(sync.stderr).toMatch(/\*\*Total\*\*/);
+    writeContracts(statedir, DECLARED_SPEC);
+    expect(run(wd, ["scope", "start", "--scope", "scope-1"], env).status).toBe(0);
+    const claim = (rows: unknown) =>
+      run(wd, ["scope", "seed-tasks", "--scope", "scope-1", "--tasks", JSON.stringify(rows), "--json"], env);
+    expect(claim([{ id: "1.1", name: "Index", status: "done" }]).status).toBe(0);
+    setRecord(wd, "scope-1", { ...FULL_RECORD });
+    const refused = run(wd, ["scope", "done", "--scope", "scope-1"], env);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toMatch(/1 task\(s\) the spec declares but no worker claimed/);
+    expect(refused.stderr).toMatch(/stelow scope seed-tasks --scope scope-1/);
+    expect(refused.stderr).toMatch(/1\.2/);
+    expect(scopesOf(wd)[0].status).toBe("in-progress");
+    // Claiming it is one exit; `skipped` is a claim too — the worker saw the row.
+    expect(claim([
+      { id: "1.1", name: "Index", status: "done" },
+      { id: "1.2", name: "Endpoint", status: "skipped" },
+    ]).status).toBe(0);
+    expect(run(wd, ["scope", "done", "--scope", "scope-1"], env).status).toBe(0);
+  });
+
+  it("refreshes a declared row an in-place plan edit dropped, keeping the scope in flight", () => {
+    // The other exit the refusal names: the plan is the only author of a
+    // declared row, so dropping or adapting one reaches the tracker on the next
+    // sync. A new plan revision would re-parse every scope back to `pending`
+    // and roll back the one being closed, so that is not the exit.
+    const { wd, statedir } = seedWithCustomSpec("scope-declared-edit", DECLARED_SPEC);
+    const env = { STELOW_STATEDIR: statedir };
+    expect(run(wd, ["sync-scopes"], env).status).toBe(0);
+    writeContracts(statedir, DECLARED_SPEC);
+    expect(run(wd, ["scope", "start", "--scope", "scope-1"], env).status).toBe(0);
+    expect(run(wd, ["scope", "seed-tasks", "--scope", "scope-1", "--tasks",
+      JSON.stringify([{ id: "1.1", name: "Index", status: "done" }]), "--json"], env).status).toBe(0);
+    setRecord(wd, "scope-1", { ...FULL_RECORD });
+    expect(run(wd, ["scope", "done", "--scope", "scope-1"], env).status).toBe(1);
+    const planPath = join(statedir, "plans", "spec-tech_v1.md");
+    writeFileSync(planPath, readFileSync(planPath, "utf8").replace(/^\| 1\.2 \|.*\n/m, ""));
+    expect(run(wd, ["sync-scopes"], env).status).toBe(0);
+    const scope = scopesOf(wd)[0];
+    expect(scope.declaredTasks).toEqual([{ id: "1.1", name: "Index" }]);
+    expect(scope.status).toBe("in-progress");
+    expect(run(wd, ["scope", "done", "--scope", "scope-1"], env).status).toBe(0);
   });
 
   it("rejects usage with exit 2", () => {

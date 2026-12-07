@@ -72,9 +72,15 @@ as a clean bill.
 
 `sync-scopes` parses `[SCOPE-N]` blocks from the latest `spec-tech_*.md` into
 `wf.scopes[]` (`id`, `type`, `name`, `blockedBy`, `targetFiles`,
-`maxIterations`, `status: 'pending'`). Idempotent via `wf.specTechFile`;
+`maxIterations`, `status: 'pending'`), and copies each scope's `| # | Task |
+... |` table into `declaredTasks` as `[{id, name}]`, statusless — a projection
+of the plan, never a task. The id is the row's first cell as written (`3.1`,
+`T1`); a first cell that is not a plain token is not a task row, and the rows
+skipped that way are named in a stderr warning instead of vanishing. Idempotent via `wf.specTechFile`;
 missing input is an exit-0 no-op; existing state is never replaced with an
-empty scope list. A re-sync re-parses the spec but preserves host/worker
+empty scope list. The idempotent skip still re-reads the file and refreshes
+`declaredTasks` and `parallelBatch` when they changed, so an in-place edit of a
+scope's Tasks table lands without a new plan revision. A re-sync re-parses the spec but preserves host/worker
 overlay: `audit-gap` rework scopes carry over by id (rehoused under the
 next free number if a revised spec reuses theirs), and `discovered` tasks
 merge into matching scopes with the count recomputed. This is the single canonical scope parser — hosts shell

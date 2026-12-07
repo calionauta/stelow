@@ -71,16 +71,16 @@ Read the `references/` files to guide the process:
 | Layer | Owned by | Lifetime | Purpose |
 |---|---|---|---|
 | **Scope** | `stelow-workflow-tech-planning` (this skill) | Workflow lifetime (stelow.json) | Atomic delivery unit. Scope ceiling: 9 maximum, discovered by mapping (never a target). Cannot be created during execution — must be planned. |
-| **Task** | `stelow-workflow-scope-executor` Step 3e-ter (runtime) | Scope lifetime (`wf.scopes[i].tasks`) | Sub-item checklist inside a scope. Seeds from spec-tech.md table; can be added during execution as `source: 'discovered'`. |
+| **Task** | `stelow-workflow-scope-executor` Step 3e-ter (runtime) | Scope lifetime (`wf.scopes[i].tasks`) | Sub-item checklist inside a scope. Claims the rows `declaredTasks` carries; can be added during execution as `source: 'discovered'`. |
 
 **At planning time (this skill):**
 
 - The scope body in `spec-tech_{v}.md` contains a Tasks table — the initial hill-chart breakdown per scope. This table is the **input** to runtime tracking.
-- You do NOT add a `tasks: []` field to `wf.scopes[i]` at planning time. The executor parses the table at scope start and seeds the field.
+- You do NOT add a `tasks: []` field to `wf.scopes[i]` at planning time. `stelow sync-scopes` copies the table into `wf.scopes[i].declaredTasks` (ids and names, statusless), and the executor claims rows from there.
 
 **At execution time (scope-executor Step 3e-ter):**
 
-- Scope start: parse the Tasks table, seed each row as `source: 'planned', status: 'pending'`.
+- Scope start: claim the declared rows (`declaredTasks`) with `stelow scope seed-tasks` as `source: 'planned', status: 'pending'`. A declared row nobody claims blocks `stelow scope done` until the worker claims it or drops or adapts it in the plan with the reason recorded.
 - During execution: when the child LLM discovers new work (test flake, missing index, refactor needed for an AC), append a task with `source: 'discovered', note: <trigger>`.
 - At scope close: the final `tasks[]` snapshot is the executable proof of what actually happened. `discovered_tasks_count` aggregates the count.
 

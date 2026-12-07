@@ -332,7 +332,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Task id (table id like 3.1, stable per spec version)"
+          "description": "Task id (the plan's table id, stable per spec version; matches `declaredTasks[].id` for a claimed row)"
         },
         "name": {
           "type": "string"
@@ -490,6 +490,25 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/scope-task"
+          }
+        },
+        "declaredTasks": {
+          "type": "array",
+          "description": "Task rows the scope's spec-tech Tasks table declares, statusless. Derived by `stelow sync-scopes` (the plan is the only author) and never a record of work: a declared row is not in `tasks` until a worker claims it with `stelow scope seed-tasks`, so nothing can read a declaration as progress. `stelow scope done` refuses a declared id that no claimed task carries.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Task id as written in the plan's first cell (`3.1`, `T1`) — any plain token; a decorated or empty cell is not a task row, and `stelow sync-scopes` warns about the rows it could not read"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
           }
         },
         "record": {

@@ -202,6 +202,14 @@ export interface WorkflowScope {
   started_at?: string;
   actual_files?: string[];
   tasks?: unknown[];
+  /**
+   * The task rows this scope's spec-tech Tasks table declares, statusless,
+   * re-derived by `stelow sync-scopes`. A PROJECTION of the plan, never a
+   * record of work: a row here is not in `tasks` until a worker claims it with
+   * `stelow scope seed-tasks`, and `stelow scope done` refuses while a declared
+   * id has no claimed task.
+   */
+  declaredTasks?: { id: string; name?: string }[];
   record?: unknown;
   /** `audit-gap` marks a rework scope the host created from an escalated gap. */
   source?: string;

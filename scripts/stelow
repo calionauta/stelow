@@ -1884,6 +1884,48 @@ def derive_batches(scope_list):
     return [sorted([s for s in level_of if level_of[s] == depth], key=_num)
             for depth in sorted(set(level_of.values()))]
 
+TASK_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+
+def parse_declared_tasks(body, where=""):
+    """The rows one scope's spec-tech Tasks table DECLARES, statusless.
+
+    A projection of a document, not a record of work: these rows live in
+    `declaredTasks`, never in `tasks`, so no surface can read a declaration as
+    progress and no worker can finish a scope over a plan it never claimed.
+
+    The id is the row's first cell as written (`3.1`, `T1`, `A-2`): a plan in
+    another id dialect still declares its rows. A first cell that is not a
+    plain token (a decorated `**Total**`, an em dash) is not a task row, and a
+    row dropped that way is warned about rather than lost — an unreadable row
+    would otherwise close over work nobody claimed, which is the quiet skip
+    this guard exists to forbid.
+    """
+    lines = body.splitlines()
+    for pos, line in enumerate(lines[:-1]):
+        if not line.strip().startswith("|"):
+            continue
+        head = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(head) < 2 or head[0].lower() not in ("#", "id") or "task" not in head[1].lower():
+            continue
+        rows = []
+        dropped = []
+        for row_line in lines[pos + 1:]:
+            if not row_line.strip().startswith("|"):
+                break
+            cells = [c.strip() for c in row_line.strip().strip("|").split("|")]
+            if not cells or re.fullmatch(r":?-{2,}:?", cells[0].replace(" ", "")):
+                continue
+            if not TASK_ID.fullmatch(cells[0]):
+                dropped.append(cells[0])
+                continue
+            rows.append({"id": cells[0], "name": cells[1] if len(cells) > 1 else ""})
+        if dropped:
+            warn(f"{where or 'a scope'}: {len(dropped)} Tasks-table row(s) have no plain id in the first cell and were "
+                 f"not declared ({', '.join(dropped[:5])}) — the close guard cannot see a row it never read, so give "
+                 f"each row an id (`3.1`) or claim the work another way")
+        return rows
+    return []
+
 workflows = tracking.get("workflows")
 if not isinstance(workflows, list) or not workflows:
     warn("no workflows in tracking; leaving state unchanged")
@@ -1920,14 +1962,57 @@ if not files:
     warn(f"no spec-tech_*.md under {plans}; leaving state unchanged")
     sys.exit(0)
 latest = files[-1]
+try:
+    content = open(os.path.join(plans, latest)).read()
+except Exception as error:
+    warn(f"could not read {os.path.join(plans, latest)}; leaving state unchanged ({error})")
+    sys.exit(0)
+# Human-dialect fallback: planning output may open scopes with markdown
+# headings (`### SCOPE-1: Title`) instead of machine blocks. Normalize to
+# the canonical form before splitting so hosts never sync zero scopes from
+# a spec that clearly names them. The bracket form stays canonical (see
+# tech-output.md); this only refuses to lose work.
+content = re.sub(r"(?m)^#{1,6}\s*SCOPE-(\d+)\s*:?\s*(.*)$", r"[SCOPE-\1] \2", content)
+blocks = re.split(r"(?m)^\[SCOPE-(\d+)\]\s*(.*)$", content)
+# split keeps [full, num, title, body, num, title, body, ...]
+declared_by_scope = {f"scope-{blocks[i]}": parse_declared_tasks(blocks[i + 2], f"scope-{blocks[i]}")
+                     for i in range(1, len(blocks), 3)}
+
+def refresh_declared(scope_list):
+    """Re-derive `declaredTasks` in place; True when the tracker changed.
+
+    The plan is the only author of a declared row, so an in-place edit of its
+    Tasks table — a row dropped or adapted with the reason recorded in the plan
+    — has to reach the tracker on a re-sync, or the worker has no exit from
+    `scope done` short of writing a new plan revision, which re-parses every
+    scope back to `pending` and rolls back the one in flight.
+
+    Rework scopes (source audit-gap) are skipped: their task list is the host's
+    and the worker's, not the plan's, and their id can collide with a spec
+    scope the revision removed.
+    """
+    changed = False
+    for item in scope_list if isinstance(scope_list, list) else []:
+        if not isinstance(item, dict) or item.get("source") == "audit-gap":
+            continue
+        fresh = declared_by_scope.get(item.get("id"), [])
+        if item.get("declaredTasks") != fresh:
+            item["declaredTasks"] = fresh
+            changed = True
+    return changed
+
 if workflow.get("scopes") and workflow.get("specTechFile") == latest:
     msg = f"scopes already in sync with {latest}"
     # Re-derive instead of echoing the stored array: a rework scope the host
     # appended since the last sync has no stored level yet (derive_batches).
     stored = workflow.get("parallelBatch")
     fresh = derive_batches(workflow.get("scopes"))
-    if fresh != stored:
+    dirty = fresh != stored
+    if dirty:
         workflow["parallelBatch"] = fresh
+    if refresh_declared(workflow.get("scopes")):
+        dirty = True
+    if dirty:
         try:
             handle = tempfile.mkstemp(prefix=".stelow.", dir=root)
             with os.fdopen(handle[0], "w") as out:
@@ -1941,15 +2026,6 @@ if workflow.get("scopes") and workflow.get("specTechFile") == latest:
         print(f"sync-scopes: {msg}")
     sys.exit(0)
 
-content = open(os.path.join(plans, latest)).read()
-# Human-dialect fallback: planning output may open scopes with markdown
-# headings (`### SCOPE-1: Title`) instead of machine blocks. Normalize to
-# the canonical form before splitting so hosts never sync zero scopes from
-# a spec that clearly names them. The bracket form stays canonical (see
-# tech-output.md); this only refuses to lose work.
-content = re.sub(r"(?m)^#{1,6}\s*SCOPE-(\d+)\s*:?\s*(.*)$", r"[SCOPE-\1] \2", content)
-blocks = re.split(r"(?m)^\[SCOPE-(\d+)\]\s*(.*)$", content)
-# split keeps [full, num, title, body, num, title, body, ...]
 scopes = []
 for i in range(1, len(blocks), 3):
     num, title, body = blocks[i], blocks[i + 1].strip(), blocks[i + 2]
@@ -1988,6 +2064,7 @@ for i in range(1, len(blocks), 3):
         "targetFiles": targets,
         "maxIterations": max_iter,
         "status": "pending",
+        "declaredTasks": declared_by_scope.get(f"scope-{num}", []),
     })
 if not scopes:
     warn(f"{latest} had no [SCOPE-N] blocks; scopes left as-is")
@@ -2425,7 +2502,25 @@ elif op == "done":
     open_tasks = [t.get("id") or t.get("name") for t in scope.get("tasks", [])
                   if isinstance(t, dict) and t.get("status") not in ("done", "completed", "skipped")]
     if open_tasks:
-        fail(f"'{scope_id}' holds {len(open_tasks)} open task(s) — mark each done or skipped first: {', '.join(open_tasks[:5])}")
+        fail(f"'{scope_id}' holds {len(open_tasks)} open task(s) — resolve each with "
+             f"`stelow scope seed-tasks --scope {scope_id} --tasks '<every planned task you seeded, the open ones set "
+             f"done or skipped>'`: {', '.join(open_tasks[:5])}")
+    # A spec's Tasks table is a projection, not a claim: a row the plan declares
+    # is not work the worker did, so a close must not read the declaration as a
+    # checklist that somebody executed. Each declared id has to appear in
+    # `tasks` — seeded by the worker, whatever its final status — or be gone
+    # from the plan: re-syncing re-reads the table, so dropping the row (with
+    # the reason recorded in the plan) is the other exit. Editing a row's text
+    # keeps its id declared, so it is not an exit by itself.
+    declared = scope.get("declaredTasks") if isinstance(scope.get("declaredTasks"), list) else []
+    claimed = {t.get("id") for t in scope.get("tasks", []) if isinstance(t, dict) and t.get("id")}
+    unclaimed = [t.get("id") for t in declared if isinstance(t, dict) and t.get("id") and t.get("id") not in claimed]
+    if unclaimed:
+        fail(f"'{scope_id}' holds {len(unclaimed)} task(s) the spec declares but no worker claimed — claim each with "
+             f"`stelow scope seed-tasks --scope {scope_id} --tasks '<every planned task you seeded, adding the unclaimed "
+             f"rows with a status>'`, or drop the row in the spec's Tasks table with the reason recorded and re-run "
+             f"`stelow sync-scopes` (editing or renumbering a row keeps its work declared under an id, so claim that row "
+             f"too): {', '.join(unclaimed[:5])}")
     record = scope.get("record")
     if isinstance(record, dict) and record.get("verified") is not True:
         fail(f"'{scope_id}' carries an unverified Record — complete every verification checklist item and re-run the verify commands first")
