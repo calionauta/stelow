@@ -17,6 +17,10 @@ export default {
     "rfc-parallel-scope-execution.md", "rfc-trackable-event-log.md",
     "scope-execution-strategy.md", "scopes-tasks-flow.md",
     "study-goal-vs-plannotator.md",
+    // Installed as a file (not a page): copied to ~/.agents/workflow.md by
+    // install.sh and read through the user's AGENTS.md, so it must not be a
+    // browser target or a site page.
+    "workflow-reference.md",
   ],
   landingMenuBelow: 1320,
   releases: [

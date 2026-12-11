@@ -12,6 +12,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GITHUB_REPO="https://github.com/calionauta/stelow"
 SKILLS_DIR="$HOME/.agents/skills"
+AGENTS_DIR="$HOME/.agents"
 
 # Colors
 if [[ -t 1 ]] && command -v tput &>/dev/null && [[ $(tput colors 2>/dev/null || echo 0) -ge 8 ]]; then
@@ -47,13 +48,17 @@ print_agents_setup() {
   echo ""
   cat << 'EOF'
 \`\`\`
-## stelow Integration
+## Work Obligations
 
-When working on software projects, trigger the product workflow:
+Non-trivial work (multi-file, new behavior, refactor, or a "done" you must defend)
+follows `~/.agents/workflow.md`, if present. It states obligations, not a process:
+the project's own workflow and file layout win every naming dispute.
 
-1. **Trigger:** Use `/skill:stelow-workflow-orchestrator`
-2. **Process:** Follow the 18-stage workflow (see Stage Index in `skills/stelow-workflow-orchestrator/SKILL.md`)
-3. **Execute:** Only after visual review gate approval
+## stelow (optional)
+
+For product shaping and staged delivery, skills are installed in
+`~/.agents/skills/` (stelow-workflow-*, stelow-product-*). They can be used
+individually; they do not require the workflow above and it does not require them.
 \`\`\`
 EOF
   echo ""
@@ -67,6 +72,26 @@ EOF
   log_warn "Without agent-sync, skills are available at ~/.agents/skills/"
   log_warn "and must be configured manually in each harness."
   echo ""
+}
+
+# Install the host-agnostic work-obligations reference to ~/.agents/workflow.md
+# Ships as a plain file (not a skill): it is referenced by one line in the user's
+# AGENTS.md, so it must not appear as a loadable skill in any harness.
+install_workflow_reference() {
+  local src="$SCRIPT_DIR/docs/workflow-reference.md"
+  local dst="$AGENTS_DIR/workflow.md"
+  if [[ ! -f "$src" ]]; then
+    log_warn "  workflow reference not found at $src — skipping"
+    return 0
+  fi
+  mkdir -p "$AGENTS_DIR"
+  if [[ -f "$dst" ]] && ! cmp -s "$src" "$dst"; then
+    local backup="$dst.bak.$(date +%Y%m%d-%H%M%S)"
+    cp -p "$dst" "$backup"
+    log_warn "  existing workflow.md differed -> backed up to $backup"
+  fi
+  cp "$src" "$dst"
+  log_success "  workflow reference -> $dst"
 }
 
 # Install skills to ~/.agents/skills/ (flat)
@@ -101,10 +126,9 @@ install_skills_flat() {
   log_success "  Installed $installed skills"
   if [[ $skipped -gt 0 ]]; then log_warn "  Skipped $skipped skills (not found)"; fi
 
-  # ── Prune: remove orphaned or retired skills ──
-  # Two sources determine what to remove:
-  #   1. Skills no longer in the project (natural orphans)
-  #   2. Skills explicitly listed in retired-skills.yaml (retirements)
+  # ── Prune: remove orphaned skills ──
+  # One source determines what to remove: skills no longer in the project.
+  # Dropping a directory from skills/ is the retirement mechanism.
   #
   # Only touches skills this project owns. The prefix list must cover every
   # naming generation, not just the current one: `stelow-product-*` and
@@ -112,7 +136,6 @@ install_skills_flat() {
   # them (`stelow-entry`, `stelow-router`, `cali-product-*`) was invisible to
   # the prune and stayed orphaned forever. Match the whole namespace instead —
   # no other project ships skills named `stelow-*` or `cali-*`.
-  local retired_list="$SCRIPT_DIR/retired-skills.yaml"
   local pruned=0
   for entry in "$SKILLS_DIR"/*/; do
     local name="$(basename "$entry")"
@@ -120,31 +143,21 @@ install_skills_flat() {
       stelow-*|cali-*) ;;
       *) continue ;;
     esac
-    # Source 1: not in the project's active skills (natural orphan)
+    # A skill this project no longer ships is an orphan. The namespace guard
+    # above keeps the prune from touching anything another project owns, so no
+    # separate retirement ledger is needed: dropping a directory from skills/
+    # IS the retirement.
     local in_project=false
     for s in "${project_skills[@]}"; do
       if [[ "$s" == "$name" ]]; then in_project=true; break; fi
     done
-    # Source 2: listed in retired-skills.yaml (explicit retirement)
-    local in_retired=false
-    if [[ -f "$retired_list" ]]; then
-      local yaml_name
-      yaml_name="$(sed -n 's/^  - name: //p' "$retired_list" 2>/dev/null || true)"
-      while IFS= read -r rname; do
-        if [[ "$rname" == "$name" ]]; then in_retired=true; break; fi
-      done <<< "$yaml_name"
-    fi
-    if ! $in_project || $in_retired; then
+    if ! $in_project; then
       rm -rf "$SKILLS_DIR/$name"
-      if $in_retired; then
-        log_warn "    Removed retired skill: $name (from retired-skills.yaml)"
-      else
-        log_warn "    Removed orphaned skill: $name (no longer in project)"
-      fi
+      log_warn "    Removed orphaned skill: $name (no longer in project)"
       ((pruned++)) || true
     fi
   done
-  if [[ $pruned -gt 0 ]]; then log_warn "  Pruned $pruned retired/orphaned skill(s)"; fi
+  if [[ $pruned -gt 0 ]]; then log_warn "  Pruned $pruned orphaned skill(s)"; fi
 }
 
 # ── Optional cross-harness CLIs ─────────────
@@ -304,6 +317,7 @@ setup_full() {
   echo ""
 
   # Summary
+  install_workflow_reference
   echo ""; log_success "${BOLD}Setup complete!${RESET}"
   print_agents_setup
 }
@@ -313,6 +327,7 @@ setup_full() {
 setup_minimal() {
   echo ""; log_info "Minimal setup (skills only)"; echo ""
   install_skills_flat
+  install_workflow_reference
   echo ""; log_success "Minimal installation complete!"; print_agents_setup
 }
 

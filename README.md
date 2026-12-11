@@ -92,6 +92,28 @@ Full onboarding for all three paths:
 
 ---
 
+## 📄 Work obligations reference (the portable part)
+
+`docs/workflow-reference.md` is a **host-agnostic, self-contained** statement of
+what must be true before non-trivial work can be called done — the checks that do
+not happen by default, evidence requirements, delegation rules. It is *not* the
+18-stage pipeline: it is the part that stays true whatever process you use.
+
+`install.sh` copies it to `~/.agents/workflow.md` and prints the one `AGENTS.md`
+line that references it. If a `workflow.md` already exists there and differs, it
+is backed up to `workflow.md.bak.<timestamp>` first — the installer says so.
+
+Two rules it commits to, which is why it can sit next to another process:
+
+- It governs **what evidence a claim needs**, never phase names or file layout.
+- Where it disagrees with an existing workflow about a filename, **the existing
+  workflow wins** and nothing is broken.
+
+Using it is optional and separable: the skills work without it, and it works
+without the skills.
+
+---
+
 ## 📋 Skills
 
 All 38 skills live flat in `skills/` and install into `~/.agents/skills/`: **17 workflow skills + 21 product skills**. `stelow-workflow-entry` and `stelow-workflow-router` are workflow control-plane skills (bootstrap + navigation).
