@@ -12,6 +12,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GITHUB_REPO="https://github.com/calionauta/stelow"
 SKILLS_DIR="$HOME/.agents/skills"
+AGENTS_DIR="$HOME/.agents"
 
 # Colors
 if [[ -t 1 ]] && command -v tput &>/dev/null && [[ $(tput colors 2>/dev/null || echo 0) -ge 8 ]]; then
@@ -47,13 +48,17 @@ print_agents_setup() {
   echo ""
   cat << 'EOF'
 \`\`\`
-## stelow Integration
+## Work Obligations
 
-When working on software projects, trigger the product workflow:
+Non-trivial work (multi-file, new behavior, refactor, or a "done" you must defend)
+follows `~/.agents/workflow.md`, if present. It states obligations, not a process:
+the project's own workflow and file layout win every naming dispute.
 
-1. **Trigger:** Use `/skill:stelow-workflow-orchestrator`
-2. **Process:** Follow the 18-stage workflow (see Stage Index in `skills/stelow-workflow-orchestrator/SKILL.md`)
-3. **Execute:** Only after visual review gate approval
+## stelow (optional)
+
+For product shaping and staged delivery, skills are installed in
+`~/.agents/skills/` (stelow-workflow-*, stelow-product-*). They can be used
+individually; they do not require the workflow above and it does not require them.
 \`\`\`
 EOF
   echo ""
@@ -67,6 +72,26 @@ EOF
   log_warn "Without agent-sync, skills are available at ~/.agents/skills/"
   log_warn "and must be configured manually in each harness."
   echo ""
+}
+
+# Install the host-agnostic work-obligations reference to ~/.agents/workflow.md
+# Ships as a plain file (not a skill): it is referenced by one line in the user's
+# AGENTS.md, so it must not appear as a loadable skill in any harness.
+install_workflow_reference() {
+  local src="$SCRIPT_DIR/docs/workflow-reference.md"
+  local dst="$AGENTS_DIR/workflow.md"
+  if [[ ! -f "$src" ]]; then
+    log_warn "  workflow reference not found at $src — skipping"
+    return 0
+  fi
+  mkdir -p "$AGENTS_DIR"
+  if [[ -f "$dst" ]] && ! cmp -s "$src" "$dst"; then
+    local backup="$dst.bak.$(date +%Y%m%d-%H%M%S)"
+    cp -p "$dst" "$backup"
+    log_warn "  existing workflow.md differed -> backed up to $backup"
+  fi
+  cp "$src" "$dst"
+  log_success "  workflow reference -> $dst"
 }
 
 # Install skills to ~/.agents/skills/ (flat)
@@ -304,6 +329,7 @@ setup_full() {
   echo ""
 
   # Summary
+  install_workflow_reference
   echo ""; log_success "${BOLD}Setup complete!${RESET}"
   print_agents_setup
 }
@@ -313,6 +339,7 @@ setup_full() {
 setup_minimal() {
   echo ""; log_info "Minimal setup (skills only)"; echo ""
   install_skills_flat
+  install_workflow_reference
   echo ""; log_success "Minimal installation complete!"; print_agents_setup
 }
 

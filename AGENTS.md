@@ -270,3 +270,4 @@ control caching, and no other skill needs one.
 - [architecture.md](architecture.md) — module layout, data flow, state model. Read when extending the repo or adding a skill.
 - [docs/agents-md-refs/source-of-truth.md](docs/agents-md-refs/source-of-truth.md) — skills and distribution model. Read when adding a skill or discussing packaging.
 - [docs/agents-md-refs/workflow-integration.md](docs/agents-md-refs/workflow-integration.md) — how to trigger the workflow, repo/license metadata. Read on first user interaction in a fresh project.
+- [docs/workflow-reference.md](docs/workflow-reference.md) — the host-agnostic obligations file install.sh copies to `~/.agents/workflow.md`. Read before changing it: it carries a `version:` and is installed by copy, so edits here are what users receive.
