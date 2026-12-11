@@ -18,7 +18,7 @@ nothing in common except that both are Stelow. They are three workflows:
 
 | workflow | columns | attached to |
 |---|---|---|
-| `stelow` | the chain from `stages.yaml` (11 for `feature`), plus `todo`/`done` | **one project per repository** — it is the flow that edits code |
+| `stelow` | whatever chain your workspace columns describe, plus `todo`/`done` | **one project per repository** — it is the flow that edits code |
 | `stelow-explore` | `bucket` → `doing` → `review` | one shared **Explore** project · 14 `stelow-workflow-*` skills |
 | `stelow-research` | the same | one shared **Research** project · 21 `stelow-product-*` skills |
 

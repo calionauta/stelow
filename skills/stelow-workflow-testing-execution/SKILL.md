@@ -190,7 +190,7 @@ name the exact tests at risk (TDAD impact subset) and run those.
 - Config-only change
 - Documentation update
 
-Use the subagents tool (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`) in parallel for context gathering:
+Use the subagents tool (see `../../references/cli-tools/subagents.md`) in parallel for context gathering:
 
 ```
 2 parallel scouts (fresh context):
@@ -198,7 +198,7 @@ Use the subagents tool (see `../stelow-workflow-orchestrator/references/cli-tool
 2. Map technical risks → context/risks.md
 ```
 
-**Error handling:** If a scout fails, retry per the retry pattern in `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`.
+**Error handling:** If a scout fails, retry per the retry pattern in `../../references/cli-tools/subagents.md`.
 
 ## Phase 5: Final Checklist
 
@@ -372,38 +372,4 @@ Input:
 ## References
 
 - **stelow-workflow-testing-ai-code**: Use this BEFORE implementation to generate testing strategy, coverage/risk targets, and test scopes. This execution skill uses those targets as quality gates.
-- `../stelow-workflow-orchestrator/references/cli-tools/subagents.md` — Subagent task structure patterns
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : verification
-description    : Verification. Run full test suite, code review, UI audit, browser testing.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : execution
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **verification** stage. Per stages.yaml the actions are
-`bash, write`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-
+- `../../references/cli-tools/subagents.md` — Subagent task structure patterns

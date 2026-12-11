@@ -537,8 +537,8 @@ so any host can reuse it and test it).
 ## 5. Skills sync recipe
 
 This is the HOWTO that [HOSTING.md](../HOSTING.md) ("vendor them, sync
-them") omits. All 30 `skills/stelow-*` directories (workflow AND product)
-plus `scripts/stelow`, `data/stelow`, `data/product-strategies.json`:
+them") omits. All `skills/stelow-*` directories (workflow AND product)
+plus `data/product-strategies.json`:
 
 1. `GET` the repo git tree (`.../git/trees/main?recursive=1`); **refuse
    the whole run if `truncated`** — a partial tree prunes valid skills.
@@ -585,6 +585,17 @@ X ago" + inventory dialog) — silent syncs become mystery meat otherwise.
   generic `thread.start failed` wrapper that would keep respawning a
   permanent provider refusal. Deterministic failures fail fast — backoff
   never fixes the same input failing twice.
+- **Retryability is a rule about causes, not about noise**: what the recorder
+  classifies as a benign engine warning spends no attempt, backoff or inbox row
+  (§9 carries that anti-pattern and its closed list).
+- **One rule, one clause per prompt.** A rule stated twice in one prompt is
+  two clauses that can drift apart, and the model reads both — a build
+  completion clause once carried the same advisory rule in two consecutive
+  sentences plus a re-statement of a rule the prompt already shipped. State
+  each rule once and reference its owner (a shared const, a skill line)
+  rather than restating it; a shrink pass that removes characters must leave
+  a pin naming every rule it had to keep, or the next pass finishes by
+  deleting one.
 - **Let models veto, never act, where a heuristic owns the decision.**
   When deterministic rules already decide (e.g. idle resume on fresh
   output within budget), a model judgment may only cancel a cleared
@@ -917,8 +928,47 @@ service is part of the contract. Keep regex pins for topology, counts, and
 terminal refusals; behavior belongs in executable tests. Mirror the pattern
 rather than copying the code.
 
+### A dedupe key keeps the identity it hashed
+
+The same claim from the other end: if the mark above answers "is this the
+version the reader saw", a dedupe key answers "are these two the same
+failure", and masking is where that answer goes wrong.
+
+- **Mask what varies per occurrence, never what distinguishes two items.** A
+  digit mask that stopped retry counts from splitting one cause also swallowed
+  the status code, so `request failed with status 500` and `…404` hashed to one
+  key while the module's own contract promised two different failures would
+  not: one row, two bugs, and the number the reader needed was the field the
+  mask deleted. Nothing failed loudly — the grouping test passed, because it
+  only asserted that two runs with different durations grouped.
+- **Capture the distinguishing value beside the mask, at the position it
+  occupies**, instead of loosening the mask. The code is read out where
+  `status`, `HTTP` or `response code` stands and kept as its own field; every
+  other number still masks, which is the property the mask exists for. A test
+  must pin both halves — that the durations still group AND that the codes
+  split — or the next tidy-up re-masks the field the split depended on.
+- **The key is a claim about identity, so a hidden field is a silent merge.**
+  No surface can notice afterwards: every reader of the key agrees with every
+  other, and the disagreement is with the items themselves.
+
 ## 9. Anti-patterns (each paid for at least once)
 
+- **The engine's own benign warnings treated as host faults.** A host that
+  funnels every `window.onerror` (or every warning its runtime emits) into the
+  error kind people triage makes its loudest row unactionable. Measured on one
+  installation: the error channel held exactly ONE distinct cause, 163
+  occurrences across 10.6 seconds of wall time, and the message was
+  `ResizeObserver loop completed with undelivered notifications.` — the
+  browser's own layout notice, naming no component and no bug. One
+  unactionable entry is 100% of the channel, so nothing in it was ever worth
+  triaging, and a channel whose contents are noise teaches everyone to skip the
+  channel. Classify at the recorder, before the row is written: match the exact
+  sentence (both `ResizeObserver` warnings, a deprecation notice), log nothing
+  the reader would triage, and return early — kept apart from the retry rule in
+  §6, which is why it costs no attempt, no backoff and no inbox row. Match the
+  sentence, never the subject: a message that merely mentions an observer is
+  still a real failure and must still report, so the benign list is a closed
+  set of full strings with its own test, not a keyword.
 - **A rule that trusts a signal nobody refreshes.** The sharpest one here,
   because it wore the costume of a fix. A liveness rule read the run ledger and
   correctly concluded "a run is live"; the ledger was written in exactly one
@@ -942,28 +992,22 @@ rather than copying the code.
   symptom is a reader concluding that "Interface gate" and `int-gate` are two
   different stages, or that a card is Done on the board and `in-progress` in a
   search result. See §13 for the rule and its test.
-- Second workflow database beside `stelow.json`/`.stelow/` (they stay the
-  source of truth).
-- Hand-editing `current_stage` (only `advance` writes it).
+- A second artifact database beside `.stelow/` (`.stelow/` stays the source
+  of truth).
+- Hand-editing the artifact a skill produced (only that skill writes it).
 - Blanket inbox resolution (per-kind, §3).
 - Compat shims for dead RPCs (delete, don't shim).
 - Status changes from activity signals (§2).
-- Compat `fr` units stretching kanban columns (bounded minmax instead).- Second workflow database beside `stelow.json`/`.stelow/` (they stay the
-  source of truth).
-- Hand-editing `current_stage` (only `advance` writes it).
-- Blanket inbox resolution (per-kind, §3).
-- Compat shims for dead RPCs (delete, don't shim).
 - Compat `fr` units stretching kanban columns (bounded minmax instead).
 - Inferring completion from stage + idle instead of an explicit
   worker commit verified in code (§2).
 - Scope/task status as worker-edited JSON without host validation
-  (single-writer transitions: the worker proposes via `stelow scope
-  start|done`, the CLI validates containment/order/terminality and commits;
-  hosts project observed state from claims and records instead of trusting
-  the self-report).
-- Machine-readable plans without a machine dialect (specs that only use
-  human headings sync zero scopes; `sync-scopes` now accepts `### SCOPE-N`
-  as a fallback, but the `[SCOPE-N]` block stays canonical).
+  (single-writer transitions: the worker proposes a start or a close, the host
+  validates containment/order/terminality and commits; hosts project observed
+  state from claims and records instead of trusting the self-report).
+- Machine-readable plans without a machine dialect (specs that only use human
+  headings yield zero scopes; `### SCOPE-N` is accepted as a fallback, but the
+  `[SCOPE-N]` block stays canonical).
 - Evidence scattered per kind (one registry, one condition shape, one
   event log, one path rule — a new pendency adds a contracts-table row,
   never a new strategy).
@@ -1022,28 +1066,14 @@ rather than copying the code.
   a documented kind the interpreter never ran — the doc comment is a
   contract with no executor, so a kind listed there and absent from the
   map is a floor nobody enforces.
-- An intent route naming an edge the stage graph never declared. The
-  helper intersects a stage's `next`/`accept`/`reject`/`rework` set with
-  the intent's projected route, under the rule that a route "may omit
-  stages, but it may not invent a transition outside the graph". The
-  intersection is all that is left where the two disagree, and for
-  `investigate` at `context` it was the single backward `reject: setup`
-  edge — so every investigate card that reached `context` had no
-  forward move at all: a refusal with no exit, which is the one
-  outcome a transition table must never produce. It reached production
-  on three live cards at once, and neither the per-stage blocks nor the
-  per-intent routes look wrong read alone; only the intersection is
-  dead. The format also blocks the obvious repair: `audit` terminates
-  *every* route, so adding it to `### context`'s `next` to free
-  `investigate` hands `feature` a `context → audit` skip past shape,
-  critique, both review gates, planning, execution, verification, and
-  the diff gate. An intent-specific edge needs a format change or a
-  helper that scopes a route edge to its intent — never a shared `next:`
-  list. Pin the invariant instead: for every `(stage, intent)` pair a
-  route visits, the effective set must contain a forward edge, exempting
-  only the terminal stage, whose `next: (done)` legitimately has none.
-  Assert it against the same intersection the helper computes, so the
-  test fails on the disagreement rather than restating the tables.
+- A rule set that describes transitions nobody declared. If a host keeps its
+  own notion of "what may follow what", intersect that with the transitions the
+  skill actually documents, under the rule that a route "may omit steps, but it
+  may not invent a move the methodology never allows". The intersection is all
+  that is left where the two disagree, and an empty intersection is a refusal
+  with no exit — the one outcome a transition table must never produce. It
+  reaches production silently: neither the per-skill blocks nor the per-route
+  views look wrong read alone; only the intersection is dead.
 - **An integrity check that gates execution on a record the system also
   declares immutable.** A host that records a hash of each applied
   migration and verifies every recorded position **before** it executes
@@ -1081,8 +1111,8 @@ neutral entry is orphaned, back-edge budget, declaration versus state) are in
 Pin the shared surface so upstream changes break your build loudly, not
 your users silently: stage count + board order + transitions (see
 `workflow-contracts`), card-insert placeholders derived from columns,
-methodology-mirror pins (vendored `stages.yaml`/`transitions.md` against
-the host mirror), refusal-matrix tests for every gate,
+methodology-mirror pins (every vendored skill file byte-identical against
+the host mirror), refusal-matrix tests for every refusal the host can make,
 skill-count vectors. The reference `bb-plugin-stelow` suite pins every
 contract above plus a suite-wiring test that fails when any test file is
 unwired from CI (unwired tests once shipped green-but-never-run); steal
@@ -1317,16 +1347,21 @@ satisfied every machine rule above for months. A test can insist there is one
 place to change a word; it cannot insist the word is right, and a test that tried
 would just encode one person's taste as a gate.
 
-## 14. Execution adapters and canonical stage data
+**An identity key is a vocabulary on the same terms.** A cause key, a dedupe
+hash or an event id is derived AND compared by one owner, and it is built from
+the fields that tell two items apart. A mask that drops a distinguishing field
+merges two items into one row with no reader able to see it, and two surfaces
+built on that one key agree with each other while both are wrong — §8 carries
+the mask rule and the test shape that keeps a status code out of the mask.
 
-A host may provide a native workflow engine, but the methodology must remain
-engine-neutral. `skills/stelow-workflow-orchestrator/stages.yaml` owns stable
-stage identity, phase, routing, owner skill, and execution requirements;
-`recipes/*.yaml` owns task DAGs; `SKILL.md` frontmatter owns skill execution
-profiles. Hosts consume the generated `stage-catalog.json` rather than copying
-stage literals or parsing YAML.
+## 14. Execution adapters for standalone skills
 
-An adapter publishes capabilities and implements `run`, `status`, `resume`,
+A host may provide a native workflow engine, but stelow itself ships none. Each
+skill is Markdown an agent reads; the methodology stays engine-neutral because
+nothing in it assumes a particular runner. A host that wants to sequence skills
+owns that sequencing entirely, and this section is about the seam.
+
+A host adapter publishes capabilities and implements `run`, `status`, `resume`,
 `cancel`, and `result`. Required capabilities are negotiated before start.
 Missing capabilities produce a named refusal or a documented coordinator-owned
 sequential route, never a silent downgrade. The existing card coordinator may
@@ -1334,30 +1369,29 @@ execute that sequential route, but it is not a synthetic native adapter: it has
 no native run ID, status endpoint, resume handle, or cancel operation. A real
 sequential adapter is a separate capability and must implement the full durable
 lifecycle before selection. Native run IDs and provider details stay in the
-adapter. The host control plane owns the card and owns `needs_input`: the worker
-reports the boundary, the card creates and persists the real question, and an
-answer invokes `resume`. A native run must not own the card.
+host, never in the skill's own artifacts.
 
-A richer host may map recipes to a native pipeline, worktrees, queues, or file
-claims. Hosts that do not support per-call permissions must refuse recipes that
-require them; permission inheritance is not equivalent to per-call permission.
-See `references/execution-contract.md` for the vocabulary and
-`stages.schema.json` for the canonical shape.
+A richer host may map its own pipeline, worktrees, queues, or file claims onto
+skill invocations. Hosts that do not support per-call permissions must refuse a
+plan that requires them; permission inheritance is not equivalent to per-call
+permission. See `references/execution-contract.md` for the vocabulary.
 
 ### Scope Map and decision-artifact portability
 
-A host that supports the Scope Map pattern should keep the map in the canonical
-stage data rather than inventing a parallel scope state. The existing `scope`
-stage owns the approved map; Shape may produce candidate slices, and planning
+A host that supports the Scope Map pattern should keep the map in one durable
+place it owns rather than inventing a parallel per-run scope state. The
+`stelow-workflow-tech-planning` skill owns producing the approved map; Shape may
+produce candidate slices, and planning
 may enrich the approved map with tasks and technical detail without changing
 scope IDs, ownership, IN/OUT boundaries, or dependency meaning. A map challenge
 is a named artifact with a destination: a product-commitment change returns to
 Shape, while a scope-boundary or dependency change returns to Scope.
 
-Interface Contrast uses the same execution substrate. A decision recipe may
-produce a decision brief, alternatives, contrast, and reaction evidence, but
-the canonical selection stage remains the owner of the actual pick. The card
-control plane remains the only owner of human questions.
+Interface Contrast uses the same execution substrate. The alternative-exploring
+skills may produce a decision brief, alternatives, contrast, and reaction
+evidence, but choosing among them stays a decision the human owns — recorded
+once, in the place the host keeps decisions. The card control plane remains the
+only owner of human questions.
 A native `needs_input` result carries a durable boundary ID, artifact versions,
 and an answer schema; the card persists the question and resumes the same run
 only when the answer matches the current boundary and versions. Scope X-ray is a
@@ -1542,43 +1576,34 @@ module has its own recipe, and it is the one that pays best:
 
 ### Secure subprocess and delegated execution
 
-A host that runs a vendored state machine, or spawns threads on the user's
-behalf, has two subprocess seams with the same shape: an untrusted-ish input
-crosses a process boundary, so the contract is about what crosses, never
-about what the child does with it.
+A host that spawns threads on the user's behalf has one subprocess seam: an
+untrusted-ish input crosses a process boundary, so the contract is about what
+crosses, never about what the child does with it.
 
-**Running a vendored orchestrator.** Run the pinned script as an argv array —
+**Running a helper script.** Where a host still shells out to a script (its own,
+not this repo's — this repo ships none), run it as an argv array —
 `spawn(interpreter, [scriptPath, ...args], { cwd, env, stdio })` — never a
-concatenated command string, so a stage name or a path with a space in it
-cannot become a second command. `cwd` is the workspace that owns the state,
-and the script path is absolute and resolved at import time, not assembled
-from a request. Pass state through the environment rather than as arguments,
-because the child reads it the way a worker does and one spelling then serves
-both callers. Report the child's exit code and both streams verbatim, and
-treat a non-zero code as the child's refusal to relay, not as a host error to
-reinterpret. Wrap only a fixed verb vocabulary plus fixed flags, and let the
-interpreter remain the single owner of the stage vocabulary: it refuses an
-invalid transition with a named redirect, which the host relays. A host-side
-copy of the legal stage list is a second source of truth that drifts the moment
-the transitions file moves.
+concatenated command string, so an argument with a space in it cannot become a
+second command. `cwd` is the workspace that owns the artifacts, and the script
+path is absolute and resolved at import time, not assembled from a request.
+Report the child's exit code and both streams verbatim, and treat a non-zero
+code as the child's refusal to relay, not as a host error to reinterpret.
 
 The verb list is worth deriving rather than remembering, because it is the one
-place a host invents surface the interpreter never had. Enumerate it from the
-call sites — every literal verb that reaches the spawn — and pin it, so a verb
-added to the CLI without a spawn contract, or a spawn contract without a verb,
+place a host invents surface the script never had. Enumerate it from the call
+sites — every literal verb that reaches the spawn — and pin it, so a verb added
+to the script without a spawn contract, or a spawn contract without a verb,
 fails a check. A verb the host implements itself never belongs on the list: it
 is not a subprocess seam, and listing it claims a seam that does not exist.
 
-**One seam, both entry points.** The card action and the CLI must call the
-same wrapper and the same preflight, so a fix to either is a fix to both. A
-verb a host can reach from a shell is a verb whose state directory it may not
-be able to derive: give the wrapper the card's own state dir, and have the
-host-side wrappers resolve the card from the thread context, refuse when the
-workflow state is not that card's to own, and never silently adopt
-project-root state. Then publish the reachability rule next to the command:
-a command whose only card-scoped inputs arrive through the thread context is
-runnable from the card's worker thread, and its shell form is either fleet-wide
-read-only or a named refusal.
+**One seam, both entry points.** The card action and the CLI must call the same
+wrapper and the same preflight, so a fix to either is a fix to both. Give the
+wrapper the card's own artifact directory, and have the host-side wrappers
+resolve the card from the thread context and refuse when the directory is not
+that card's to own — never silently adopt project-root state. Then publish the
+reachability rule next to the command: a command whose only card-scoped inputs
+arrive through the thread context is runnable from the card's worker thread,
+and its shell form is either fleet-wide read-only or a named refusal.
 
 **Spawning disposable threads.** Validate through a site registry *before* the
 SDK call: unknown site, a visible spawn, or a full-permission mode throws
@@ -1592,42 +1617,37 @@ that has not learned the field yet, and the retry is bounded to that one
 error string.
 
 Reference evidence in `bb-plugin-stelow`: `server/runtime/helper-script.ts`
-is the vendored-orchestrator seam, wrapped over a fixed verb vocabulary of
-`advance`, `audit-trail`, `config`, `doctor`, `lock`, `schema`, `scope`, and
-`sync-scopes` — the `seed` command is deliberately absent, because the host
-implements it without spawning. `advance` is the verb that shows what the rule
-above costs when it is not met: the host has four spawn sites for it — the card
+was the vendored-CLI seam. With that CLI gone upstream, the seam's remaining
+lesson stands on its own: the host had four spawn sites for one verb — the card
 action's two (`server/runtime/card-gates.ts`,
 `server/execution-advance-card.ts`), the RPC surface's
 (`server/runtime/wiring/rpc-surfaces.ts`), and the CLI's
-(`server/execution-advance-cli.ts`) — and the two entry points do *not* share
-one, which is the next paragraph rather than a footnote to it. Read the
-argument lists off the call sites too: the card action spawns exactly
-`["advance", stage]`, while the CLI spawns the verb, the stage, and at most two
-fixed flags (`--dry-run`, `--json`), appended only when set — so "the same
-wrapper" has to mean the same *shape* of argument list, not the same literal.
+(`server/execution-advance-cli.ts`) — and the two entry points did *not* share
+one wrapper. Read the argument lists off the call sites too: the card action
+spawned exactly `[verb, stage]`, while the CLI spawned the verb, the stage, and
+at most two fixed flags (`--dry-run`, `--json`), appended only when set — so
+"the same wrapper" has to mean the same *shape* of argument list, not the same
+literal.
 
 `server/runtime/cli/cli-helper-passthrough.ts` holds the shared preamble for
-`sync-scopes`, `scope`, and `config get`, which is what the rule above asks
-for. `server/execution-advance-cli.ts` does **not** use it: it re-implements the
-same five beats — resolve the card from the thread context, take its workspace,
-derive the state dir, run the artifact guard, refuse without one — under
-renamed deps (`workflowStateDir` as `stateDir`, `ensureProjectArtifacts` as
-`ensureArtifacts`). That is a real instance of the cost this rule exists to
+the passthrough family, which is what the rule above asks for.
+`server/execution-advance-cli.ts` did **not** use it: it re-implemented the same
+five beats — resolve the card from the thread context, take its workspace,
+derive the artifact directory, run the artifact guard, refuse without one —
+under renamed deps (`workflowStateDir` as `stateDir`, `ensureProjectArtifacts`
+as `ensureArtifacts`). That is a real instance of the cost this rule exists to
 prevent, and it is recorded here rather than smoothed over: the reference host
-satisfies the rule for the passthrough family and violates it for `advance`. A
-second copy of the preamble is also where the dead-end env var below hides, since
-the two copies drifted apart independently.
+satisfied the rule for the passthrough family and violated it for the advance
+verb. A second copy of the preamble is also where a dead-end env var hides,
+since the two copies drifted apart independently.
 
 A schema that advertises an env var the host never reads is the clearest
-operator-facing instance. In the reference host, `STELOW_STATE` and
-`STELOW_STATEDIR` are listed under `advance`'s env, and the host only ever
-*writes* them into the child's environment — nothing in the host reads them, so
-an operator who sets one sees no effect and concludes the flag is broken. Note
-that the schema itself may be owned by the vendored interpreter, in which case
-the host cannot fix this alone: the correction is upstream, and the host's part
-is to publish the reachability rule beside the command so the shell form's real
-limit is stated rather than implied.
+operator-facing instance. In the reference host, two state-directory env vars
+were listed under the advance verb's env, and the host only ever *wrote* them
+into the child's environment — nothing read them, so an operator who set one
+saw no effect and concluded the flag was broken. The correction is to publish
+the reachability rule beside the command so the shell form's real limit is
+stated rather than implied.
 
 `server/runtime/disposable-spawn.ts` is the spawn seam and
 `lib/delegation-map.mjs` its registry, with `tests/delegation-map.test.mjs`

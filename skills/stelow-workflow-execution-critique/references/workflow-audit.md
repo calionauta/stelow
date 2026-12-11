@@ -58,7 +58,7 @@ flagged as **missing scope**.
 
 Scope verdicts must never come from the same context that did the work:
 launch one fresh reviewer per scope (batch small scopes, max ~5 parallel)
-using the subagents tool (see `../../stelow-workflow-orchestrator/references/cli-tools/subagents.md`),
+using the subagents tool (see `../../../references/cli-tools/subagents.md`),
 each running the criteria below against its scope only, with the spec-tech
 excerpt plus verification evidence as input. Reviewers CLASSIFY
 (FIXED / DOCUMENTED / ESCALATED per scope) — they do NOT close scopes,
@@ -117,17 +117,14 @@ Check all changed files for:
 > Field semantics: `../../stelow-workflow-testing-ai-code/references/guard-contract.md`.
 > Flags below (`red-missing`, `baseline-empty`, `frozen-edited`) implement that contract.
 
-For every scope that is CLOSED in `stelow.json` — `status: 'done'` OR
-`status: 'completed'`; the host writes `done` and `isDoneStatus`
-(`lib/trackables.mjs`) treats both as terminal — verify the Record evidence
-block exists and is non-vacuous. Per `stelow-workflow-scope-executor` SKILL Step
-3e-bis, the Record is the **claim-proof artifact** — without it, the ✅ is
-unearned.
+For every scope marked CLOSED — `done` or `completed`; treat both as terminal —
+verify the Record evidence block exists and is non-vacuous. The Record is the
+**claim-proof artifact**: without it, the ✅ is unearned.
 
-Matching only one of the two literals selects zero scopes on a card where the
-host wrote the other, and the criterion then passes vacuously: it reports
-"every completed scope has evidence" having examined nothing. Read the STATUS
-the tracking file actually holds, not one spelling of it.
+Matching only one of the two literals selects zero scopes where the other was
+written, and the criterion then passes vacuously: it reports "every completed
+scope has evidence" having examined nothing. Read the status the artifact
+actually holds, not one spelling of it.
 
 Check each completed scope:
 
@@ -140,21 +137,21 @@ Flag as gap if any of:
 - `record.commands_count === 0` → **warning**: "verified via vibes" pattern.
 - `record.suggested_commit` is empty → **minor**: no commit guidance for next PR.
 - `record.commands_count > 0` but `record.baseline` is empty/missing → **warning** (`baseline-empty`): no pre-change baseline, regressions undetectable (legitimate only when Limitations says the commands cannot run pre-change).
-- `record.red_proof` missing, or `exit_code === 0` → **warning** (`red-missing`): no observed FAIL — a guard never seen failing is untrusted.
+- `record.red_proof` missing, `exit_code === 0`, or no `output_excerpt` → **warning** (`red-missing`): no observed FAIL — a guard never seen failing is untrusted, and a fail nobody can read back is an assertion.
 - test text changed after `freeze_sha` → **block** (`frozen-edited`): never edit the frozen test to make it pass; re-freeze under a new sha instead.
 - `record.duration_s` is null on a `completed` scope → **minor**: no timing, parallel payoff unmeasurable.
-- `iteration-state-{SCOPE-ID}.md` lacks a `## Record` section even when
-  `stelow.json` has the mirror fields → **warning**: mirror may be hallucinated.
+- `iteration-state-{SCOPE-ID}.md` lacks a `## Record` section while the
+  tracking artifact carries the fields → **warning**: the mirror may be fabricated.
 
 Severity ladder:
 - **block**: missing `record` entirely on a `completed` scope. close audit.
 - **warning**: incomplete verification or zero commands. document in gap registry.
 - **minor**: cosmetic (suggested_commit missing). Note in lessons learned.
 
-Note: `record` field uses snake_case (`completed_at`, `started_at`,
+Note: the `record` fields are snake_case (`completed_at`, `started_at`,
 `finished_at`, `duration_s`, `baseline`, `cost`, `files_count`,
-`commands_count`, `suggested_commit`) to match the rest of `stelow.json`
-schema (target_files, actual_files, start_sha, lock_ttl_seconds).
+`commands_count`, `suggested_commit`), matching the tracking artifact's own
+conventions (target_files, actual_files, start_sha).
 
 Convention reminder (paraphrased from Evidence Ladder): unchecked items
 are blockers; record `Limitations / non-claims` honestly rather than
@@ -317,42 +314,18 @@ documented rows age.
 3. ESCALATED gaps → write as new scopes:
 ```
 
-**Writing ESCALATED gaps to tracking file:**
-```bash
-# Add ESCALATED gaps as new scopes in stelow.json
-node -e "
-const fs = require('fs');
-const tracking = JSON.parse(fs.readFileSync('stelow.json', 'utf8'));
-const wf = tracking.workflows.find(w => w.status === 'in-progress');
-if (!wf) process.exit(0);
+**Recording ESCALATED gaps as new scopes:**
 
-// ESCALATED gaps from audit (build this list from criteria 7)
-const escalatedGaps = [
-  // { description: 'Missing rate limiter on login', impact: 'high' }
-];
+Write each escalated gap where scopes already live — a new row in the plan's
+scope table (`spec-tech_{v}.md`), or a new entry in whatever tracking artifact
+you are auditing. Keep the shape the existing scopes use:
 
-if (escalatedGaps.length > 0) {
-  const maxId = wf.scopes?.reduce((max, s) => {
-    const num = parseInt(s.id.replace('scope-', ''));
-    return num > max ? num : max;
-  }, 0) || 0;
+| id | name | type | status | source |
+|----|------|------|--------|--------|
+| `scope-{n}` | first ~50 chars of the gap | `feature` | `pending` | `audit-gap` |
 
-  if (!wf.scopes) wf.scopes = [];
-  escalatedGaps.forEach((gap, i) => {
-    wf.scopes.push({
-      id: 'scope-' + (maxId + i + 1),
-      name: gap.description.slice(0, 50),
-      type: 'feature',
-      status: 'pending',
-      source: 'audit-gap',
-    });
-  });
-  wf.updated = new Date().toISOString();
-  fs.writeFileSync('stelow.json', JSON.stringify(tracking, null, 2));
-  console.log('Added ' + escalatedGaps.length + ' gap(s) as new scopes');
-}
-"
-```
+Do not invent a second store for them. A gap nobody can find again is not
+recorded.
 
 **Decision Matrix (criteria 10):**
 | Situation | Action |
@@ -363,7 +336,7 @@ if (escalatedGaps.length > 0) {
 
 **Tasks Tracking (criteria 11):**
 
-For every completed scope, verify the Shape Up hill-chart collapse actually happened. Per `stelow-workflow-scope-executor` SKILL Step 3e-ter, `wf.scopes[i].tasks[]` is the runtime checklist that proves the scope did the work it claimed. Without it, the scope-vs-task boundary is unclear and the audit is reduced to "trust me, I implemented it".
+For every completed scope, verify the Shape Up hill-chart collapse actually happened. The task list is the runtime checklist that proves the scope did the work it claimed. Without it, the scope-vs-task boundary is unclear and the audit is reduced to "trust me, I implemented it".
 
 Check each completed scope:
 
@@ -381,9 +354,9 @@ Flag as gap if any of:
   was stale.
 - `tasks` filtered to `source: 'discovered'` AND any task has empty
   `note` → **warning** (Record Evidence via convention): discovered
-  tasks must explain the trigger. (Hard-blocked at write time when
-  `STELOW_VALIDATE=1`. Without the env var, the warning is the only
-  guard — check each discovered task's note explicitly.)
+  tasks must explain the trigger. (A host may hard-block this at write time;
+  without that, the warning is the only guard — check each discovered task's
+  note explicitly.)
 - `discovered_tasks_count > 5` → **minor**: high discovery ratio
   signals either under-planning at spec-tech time OR scope boundary
   drift. Not a blocker; surface in lessons learned.
@@ -392,7 +365,7 @@ Flag as gap if any of:
   ESCALATED to a new scope (Criterion 9). Flag if you see any
   discovered task with `risk >= 4`.
 
-Convention reminder (paraphrased from scope-executor Step 3e-ter):
+Convention reminder:
 tasks are NOT separate execution units. They are a checklist inside
 a scope. The hill chart's job is to make scope size honest.
 

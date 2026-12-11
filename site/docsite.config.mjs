@@ -17,6 +17,10 @@ export default {
     "rfc-parallel-scope-execution.md", "rfc-trackable-event-log.md",
     "scope-execution-strategy.md", "scopes-tasks-flow.md",
     "study-goal-vs-plannotator.md",
+    // Installed as a file (not a page): copied to ~/.agents/workflow.md by
+    // install.sh and read through the user's AGENTS.md, so it must not be a
+    // browser target or a site page.
+    "workflow-reference.md",
   ],
   landingMenuBelow: 1320,
   releases: [
@@ -29,15 +33,11 @@ export default {
   { group: "Get started", slug: "getting-started", file: "getting-started.md",
     desc: "Path A (bb + plugin), Path B (skills-only) and Path C (Multica board), with checks." },
   { group: "Core", slug: "architecture", file: "architecture.md",
-    desc: "Skills + scripts/stelow layout, 18-stage state machine, data flow." },
-  { group: "Core", slug: "workflow", file: "workflow.md",
-    desc: "Run knobs x Review Mode, phases, gates and approval receipts." },
+    desc: "Skills-only layout, how the skills relate, and artifact conventions." },
   { group: "Core", slug: "scopes-tasks-records", file: "scopes-tasks-records.md",
     desc: "Three-layer execution model and sequential-by-default dispatch." },
-  { group: "Core", slug: "cli", file: "cli.md",
-    desc: "scripts/stelow subcommands, exit codes, and /sw-* mapping." },
   { group: "Core", slug: "skills", file: "skills.md",
-    desc: "Inventory of the 38 skills: 17 workflow + 21 product." },
+    desc: "Inventory of the 34 skills: 13 workflow + 21 product." },
   { group: "In bb (plugin)", slug: "plugin/what-plugin-adds", file: "plugin/what-plugin-adds.md",
     desc: "Core vs plugin table and guarantees the plugin never breaks." },
   { group: "In bb (plugin)", slug: "plugin/install-bb", file: "plugin/install-bb.md",

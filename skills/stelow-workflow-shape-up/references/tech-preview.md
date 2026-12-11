@@ -4,25 +4,14 @@ After recon, run a lightweight tech preview to surface constraints and
 opportunities BEFORE shaping the product spec. This feeds codebase reality
 into the product decision, not after.
 
-**Standalone awareness:** when running inside stelow, this step reads exploration breadth
-from `stelow.json#workflows[].config.exploration`. When standalone, defaults to standard breadth (3).
-Cymbal runs if available + brownfield regardless of mode — it doesn't need
-stelow context. Both paths produce valid output.
+**Read exploration breadth + stack source:** breadth comes from the product
+spec frontmatter when there is one, and defaults to standard breadth (3)
+otherwise. Cymbal runs whenever it is available and the project is brownfield —
+it needs no other context.
 
-**Read exploration breadth + stack source:**
 ```bash
-WF_DIR="$(ls -td .stelow/*/*/ 2>/dev/null | head -1)"
-EXPLORATION_COUNT="3"
-if [ -n "$WF_DIR" ]; then
-  STELOW_MODE=true
-  # Canonical: source helper from orchestrator references (single source of truth).
-  # See skills/stelow-workflow-orchestrator/references/cli-tools/read-config.md.
-  # shellcheck disable=SC1091
-  source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../stelow-workflow-orchestrator/references/cli-tools/read-config.sh"
-  EXPLORATION_COUNT=$(stelow_read_exploration_count)
-else
-  STELOW_MODE=false
-fi
+SPEC=$(ls -t .stelow/*/*/plans/spec-product*.md 2>/dev/null | head -1)
+EXPLORATION_COUNT=$(grep -oP '^exploration_count:\s*\K\S+' "$SPEC" 2>/dev/null || echo "3")
 
 STACK_SOURCE="new"
 if [ -f "go.mod" ] || [ -f "package.json" ] || [ -f "Cargo.toml" ] || [ -f "Gemfile" ] || [ -f "pyproject.toml" ] || [ -f "CMakeLists.txt" ]; then
@@ -50,7 +39,7 @@ Tech preview informs shape-up; breadth adds depth but never removes the floor. E
 Start from the project workspace root, not the workflow state directory:
 
 ```bash
-bash <skill-dir>/../../stelow-workflow-orchestrator/references/cli-tools/recon.sh tech-preview
+bash <skill-dir>/../../../references/cli-tools/recon.sh tech-preview
 ```
 
 Read `context/recon-receipt.json` before choosing a tool. It is the durable
@@ -83,14 +72,10 @@ if [ "$EXPLORATION_COUNT" -ge 4 ]; then
   # for known symbols: cymbal impact "<Symbol>" --json --no-federate >> context/cymbal-impact.md
 fi
 
-# Search existing features by workflow name/topic
+# Search existing features by name/topic
 # Runs at any breadth (depth = search only, no refs/impact)
 # Finds existing features that could conflict or be reused
-WF_NAME=$(node -e "
-  const t = JSON.parse(require('fs').readFileSync('stelow.json','utf8'));
-  const wf = t.workflows.find(w => w.status === 'in-progress');
-  process.stdout.write(wf ? wf.name : '');
-" 2>/dev/null)
+WF_NAME=$(grep -oP '^name:\s*\K\S+' "$SPEC" 2>/dev/null || echo "")
 if [ -n "$WF_NAME" ]; then
   for keyword in $WF_NAME; do
     [ ${#keyword} -gt 3 ] && cymbal search --text "$keyword" 2>/dev/null | head -10 >> context/existing-features.md

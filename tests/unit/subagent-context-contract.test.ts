@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SUBAGENTS_MD = join(
   __dirname,
-  "../../skills/stelow-workflow-orchestrator/references/cli-tools/subagents.md",
+  "../../references/cli-tools/subagents.md",
 );
 
 describe("subagent-context-contract", () => {

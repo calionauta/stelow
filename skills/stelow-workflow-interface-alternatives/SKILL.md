@@ -21,7 +21,7 @@ metadata:
 
 # Interface Alternatives
 
-> **Tools:** See `../stelow-workflow-orchestrator/references/cli-tools/subagents.md` for subagent patterns, and `../stelow-workflow-orchestrator/references/cli-tools/ui-design-research.md` for real reference exemplars before proposing layouts.
+> **Tools:** See `../../references/cli-tools/subagents.md` for subagent patterns, and `../../references/cli-tools/ui-design-research.md` for real reference exemplars before proposing layouts.
 
 ## Overview
 
@@ -60,24 +60,10 @@ Exploration breadth controls how many interface alternatives are explored. Quali
 | `5` | 5 archetypes explored + 1 hybrid recommendation. |
 
 ```bash
-WF_DIR="$(ls -td .stelow/*/*/ 2>/dev/null | head -1)"
-# shellcheck disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../stelow-workflow-orchestrator/references/cli-tools/read-config.sh"
-INTERFACE_COUNT=$(stelow_read_exploration_count)
-HYBRID_SETTING=$(stelow_read_exploration_hybrid)
-# Fallback to spec-product.md frontmatter if no stelow/index
-if [ -z "$INTERFACE_COUNT" ]; then
-  INTERFACE_COUNT=$(grep -oP '^exploration_count:\s*\K\S+' $(ls -t .stelow/*/*/plans/spec-product*.md 2>/dev/null | head -1) 2>/dev/null || echo "3")
-fi
-# Legacy appetite fallback (mapped once, then rewritten to knobs)
-LEGACY_APPETITE=$(grep -oP '^appetite:\s*\K\S+' $(ls -t .stelow/*/*/plans/spec-product*.md 2>/dev/null | head -1) 2>/dev/null || echo "")
-if [ -z "$INTERFACE_COUNT" ] && [ -n "$LEGACY_APPETITE" ]; then
-  case "$LEGACY_APPETITE" in
-    Lean) INTERFACE_COUNT=1 ;;
-    Complete) INTERFACE_COUNT=5 ;;
-    *) INTERFACE_COUNT=3 ;;
-  esac
-fi
+# Breadth comes from the product spec frontmatter; default 3 when absent.
+SPEC=$(ls -t .stelow/*/*/plans/spec-product*.md 2>/dev/null | head -1)
+INTERFACE_COUNT=$(grep -oP '^exploration_count:\s*\K\S+' "$SPEC" 2>/dev/null || echo "3")
+HYBRID_SETTING=$(grep -oP '^exploration_hybrid:\s*\K\S+' "$SPEC" 2>/dev/null || echo "true")
 
 case "$INTERFACE_COUNT" in
   1)
@@ -125,7 +111,7 @@ fi
 
 ## Generate Proposals (Step 1-2)
 
-Use the subagents tool (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`) to generate the breadth-selected proposals in parallel. Run one worker per selected archetype (`$INTERFACE_COUNT` workers).
+Use the subagents tool (see `../../references/cli-tools/subagents.md`) to generate the breadth-selected proposals in parallel. Run one worker per selected archetype (`$INTERFACE_COUNT` workers).
 
 ```
 $INTERFACE_COUNT parallel workers (fresh context, explicit reads):
@@ -136,11 +122,11 @@ $INTERFACE_COUNT parallel workers (fresh context, explicit reads):
   2. references/interface-rules.md — Smell Self-Audit (mandatory Section 6)
   3. references/interface-rules.md — State Coverage Baseline (mandatory Section 7)
   4. references/output-format.md — full output format with all 8 sections
-  5. spec-product.md — body + frontmatter (`quality`, `exploration_count`, `exploration_hybrid`, `review_mode`, `domains_detected`)
+  5. spec-product.md — body + frontmatter (`quality`, `exploration_count`, `exploration_hybrid`, `domains_detected`)
   6. tech-recon.md — tech constraints (if it exists)
 
   For counts 2-5: also read
-  `../stelow-workflow-orchestrator/references/cli-tools/ui-design-research.md`
+  `../../references/cli-tools/ui-design-research.md`
   and ground each proposal's layout in at least one real reference exemplar.
   Count `1` spends no reference calls. If no reference is reachable, say the
   proposal rests on the archetype library alone — never invent one.
@@ -163,7 +149,7 @@ Each outputs to .stelow/{date}/{dir}/interfaces/proposal-{letter}.md
 
 **CRITICAL:** Hybrid is generated only when `$HYBRID = yes` (count 2 or more) and **AFTER** all selected proposals are complete to avoid bias.
 
-Use the subagents tool (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`) to merge:
+Use the subagents tool (see `../../references/cli-tools/subagents.md`) to merge:
 
 ```
 Agent: worker
@@ -182,26 +168,22 @@ it merges sit elsewhere in the file.
 ## Where this skill ends
 
 This skill produces the proposals and the hybrid. It does **not** run the
-gate, make the pick, or write the interface artifacts — the workflow splits
-those into their own stages, and duplicating them here is how a worker asks
-the question twice or parks for a review nobody configured:
+gate, make the pick, or write the interface artifacts — those are separate
+decisions, and duplicating them here is how you end up asking the question twice
+or parking for a review nobody asked for:
 
-| What happens next | Owner | What it writes |
+| What happens next | Who does it | What it writes |
 |---|---|---|
-| The wireframes are reviewed by a human | `int-gate` stage (`../stelow-workflow-orchestrator/stages/int-gate.md`) | `interfaces/alternatives.approved.md` |
-| The interface is chosen | `selection` stage (`../stelow-workflow-orchestrator/stages/interface-selection.md`) | `interfaces/selected-interface.md` |
-| The chosen interface is mapped | the same `selection` stage, per `../stelow-workflow-orchestrator/references/breadboard.md` | `interfaces/breadboard.json` |
+| The wireframes are reviewed by a human | the human, when you hand them over | `interfaces/alternatives.approved.md` |
+| One interface is chosen | a deliberate pick, afterwards | `interfaces/selected-interface.md` |
+| The chosen interface is mapped | once a pick exists | `interfaces/breadboard.json` |
 
-So in workflow mode: finish `interfaces/alternatives.md` (every proposal with
-its own wireframe, plus the hybrid), emit the hand-off block below, and stop.
-The router advances to `int-gate`; the pick and the map happen after it.
-
-The next stage submits `interfaces/alternatives.md` to `visual_review` — see
-`../stelow-workflow-orchestrator/references/cli-tools/visual_review.md` for the
-command — and the stage after that asks the pick question with Pattern 2 from
-`../stelow-workflow-orchestrator/stages/ask-patterns.md`. Both instructions
-live in their own playbooks, not here: this skill's job is to leave the file
-they act on in a state worth reviewing.
+So stop at `interfaces/alternatives.md` — every proposal with its own wireframe,
+plus the hybrid. Hand that file over; the review, the pick and the map come after
+it. Submitting the file to `visual_review` (see
+`../../references/cli-tools/visual_review.md`) and asking the pick question are
+their own steps for whoever owns them: your job is to leave a file worth
+reviewing.
 
 **Standalone mode is different.** There is no gate and no `selection` stage,
 so a human who asked you to explore directions may simply pick one. Even then,
@@ -243,10 +225,8 @@ and its structured map to:
 .stelow/{YYYY-MM-DD}/{_dir}/interfaces/breadboard.json
 ```
 
-Both are written by the **Selection** stage, not here: the pick and the map
-describe ONE chosen interface, and a map of five alternatives is noise. See
-`../stelow-workflow-orchestrator/stages/interface-selection.md` and
-`../stelow-workflow-orchestrator/references/breadboard.md`.
+Neither is written here: the pick and the map describe ONE chosen interface, and
+a map of five alternatives is noise. Write them once a choice exists.
 
 Completeness contract (the host validates these minima — never submit fewer,
 per proposal; proposal count follows exploration breadth):
@@ -319,37 +299,3 @@ Then follow the breadth-selected archetype generation process above.
 
 If a tool is unavailable, check:
 `references/cli-tools/`
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : interface
-description    : Interface exploration + reaction-first contrast. Generates bounded alternatives with wireframes, preserves the first reaction, compares them, and emits a named disposition.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : scope
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **interface** stage. Per stages.yaml the actions are
-`read, write`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

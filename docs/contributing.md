@@ -6,9 +6,8 @@ repo root — it is normative for them. This page is the human summary.
 
 ## What goes where
 
-- `skills/**`, `scripts/stelow`, `product-strategies.json`,
-  `stages.yaml`/`transitions.md` are **executable methodology** — an LLM
-  reads them as behavior, not prose. Any change that alters what a worker
+- `skills/**` and `product-strategies.json` are **executable methodology** —
+  an LLM reads them as behavior, not prose. Any change that alters what a worker
   does ships as `feat:` / `fix:` and merits a release, even when the diff
   is only Markdown.
 - `docs:` prefix is reserved for **editorial** changes that alter no
@@ -24,9 +23,10 @@ repo root — it is normative for them. This page is the human summary.
 - **Single working clone:** `~/repos/stelow` is the only clone where
   methodology/skill work happens on the deploy host. Never edit skills
   in a throwaway clone.
-- **Stages:** edit `stages.yaml`, regenerate `transitions.md` — never
-  hand-edit the mirror. Skill changes update `product-strategies.json`
-  in the same commit (enforced by the host-surface contract test).
+- **Skill changes** update `product-strategies.json` in the same commit
+  (enforced by the host-surface contract test). The README and
+  `skills-lock.json` counts are pinned to disk by contract tests, so adding or
+  removing a skill is never a one-file change.
 - **Tests must catch real bugs.** No snapshots of incidental output, no
   mocks of the code under test, no order-dependent tests. Run
   `npx tsx scripts/scan-test-value.ts` before a PR with new tests.
@@ -40,6 +40,7 @@ repo root — it is normative for them. This page is the human summary.
 ```bash
 npm run build            # TypeScript compile
 npm test                 # full suite (unit + integration + skills)
-npm run verify:generated # generated-files freshness (stages, transitions, catalogs, recipes)
+npm run lint             # typecheck + oxlint
+npm run gen:site:check   # docs site matches its sources
 npm run security:full    # fails on high/critical advisories
 ```

@@ -1,23 +1,23 @@
 /**
- * Single-source invariant: shared cli-tools docs live ONLY in the
- * orchestrator skill. Sub-skills link them via sibling-relative paths
- * (`../stelow-workflow-orchestrator/references/cli-tools/X.md`) instead
- * of carrying copies — no sync script, no drift, no 18x duplication.
+ * Single-source invariant: shared cli-tools docs live ONLY in the repo-root
+ * `references/cli-tools/`. Skills link them via relative paths
+ * (`../../../references/cli-tools/X.md`) instead of carrying copies — no sync
+ * script, no drift, no duplication.
  *
- * Each non-orchestrator skill may keep its OWN cli-tools files
- * (content that exists nowhere in the orchestrator source).
+ * Each skill may keep its OWN cli-tools files (content that exists nowhere in
+ * the shared source).
  */
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const SKILLS_ROOT = join(process.cwd(), "skills");
-const ORCH = "stelow-workflow-orchestrator";
+const ROOT = process.cwd();
+const SKILLS_ROOT = join(ROOT, "skills");
+const SHARED = join(ROOT, "references", "cli-tools");
 
-function orchestratorFiles(): Set<string> {
-  const dir = join(SKILLS_ROOT, ORCH, "references", "cli-tools");
+function sharedFiles(): Set<string> {
   return new Set(
-    readdirSync(dir).filter((f) => f.endsWith(".md") || f.endsWith(".sh")),
+    readdirSync(SHARED).filter((f) => f.endsWith(".md") || f.endsWith(".sh")),
   );
 }
 
@@ -26,12 +26,11 @@ function cliToolsDir(skill: string): string {
 }
 
 describe("cli-tools single source", () => {
-  it("no sub-skill carries a copy of an orchestrator cli-tools file", () => {
-    const source = orchestratorFiles();
+  it("no skill carries a copy of a shared cli-tools file", () => {
+    const source = sharedFiles();
     expect(source.size).toBeGreaterThan(0);
     const copies: string[] = [];
     for (const skill of readdirSync(SKILLS_ROOT)) {
-      if (skill === ORCH) continue;
       const dir = cliToolsDir(skill);
       let entries: string[] = [];
       try {
@@ -45,16 +44,14 @@ describe("cli-tools single source", () => {
         }
       }
     }
-    expect(copies, `synced copies (link the orchestrator source instead):\n${copies.join("\n")}`).toEqual([]);
+    expect(copies, `synced copies (link the shared source instead):\n${copies.join("\n")}`).toEqual([]);
   });
 
-  it("orchestrator cli-tools table matches shipped files", () => {
-    // cli-tools/README.md documents the shared surface; every row must
-    // name a file that exists, so the table cannot rot independently.
-    const readme = readFileSync(
-      join(SKILLS_ROOT, ORCH, "references", "cli-tools", "README.md"), "utf8",
-    );
-    const source = orchestratorFiles();
+  it("shared cli-tools table matches shipped files", () => {
+    // references/cli-tools/README.md documents the shared surface; every row
+    // must name a file that exists, so the table cannot rot independently.
+    const readme = readFileSync(join(SHARED, "README.md"), "utf8");
+    const source = sharedFiles();
     for (const m of readme.matchAll(/`([A-Za-z0-9_.-]+\.md)`/g)) {
       const name = m[1];
       if (["SKILL.md"].includes(name)) continue;

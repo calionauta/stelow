@@ -6,11 +6,10 @@
  * behaviour breaks, the test fails.
  *
  * The signals here are the ones that can be detected without running
- * anything. The decisive one is not here: `scripts/mutation-gate.py`
- * applies a semantic mutation to a rule and requires the suite to fail.
- * A mutant that survives names a rule nobody pins. This scanner finds the
- * SHAPE problems — the tests that could not pin anything even if the
- * behaviour broke under them.
+ * anything. The decisive one is not here: hand-mutation — invert or remove a
+ * rule, and require the suite to fail. A mutation that survives names a rule
+ * nobody pins. This scanner finds the SHAPE problems — the tests that could
+ * not pin anything even if the behaviour broke under them.
  *
  * DELETE (the test cannot fail for a reason that matters):
  *   - no assertions at all;

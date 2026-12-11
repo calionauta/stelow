@@ -129,8 +129,7 @@ product_type: {software|service|hybrid}
 quality: {production|experimental}  # human-set: verification rigor
 exploration_count: {1-5}            # human-set: directions compared per divergence
 exploration_hybrid: {true|false}    # hybrid synthesis whenever count >= 2
-appetite: {Lean|Core|Complete}      # DEPRECATED alias, accepted and mapped once, then rewritten to knobs
-appetite_fit: {fits|cuts_needed|reshape}  # LLM-set: does the shaped proposal fit within the declared knobs?
+scope_fit: {fits|cuts_needed|reshape}     # LLM-set: does the shaped proposal fit within the declared knobs?
 interface: {standard|full}
 created_at: {YYYY-MM-DD}
 approved: false
@@ -160,9 +159,9 @@ Scope ceiling: **9 scopes maximum in every cycle.** Mapping discovers the count 
 >
 > **Implementation strategies** are explored by the architecture alternatives skill (workflow strategy, rollout philosophy, integration approach, responsibility models — see §2 🧭 strategic shaping alternatives). **Interaction directions** are explored by the interface contrast loop (standalone breadth exploration via the interface alternatives skill); the number explored in both follows exploration breadth.
 
-> **Who sets the knobs:** The human in the setup stage, using independent choices: quality + exploration, then Mode (review level) separately. Mode is stored in `stelow.json#workflows[].config.review_mode` and controls gates/questions/approvals.
+> **Who sets the knobs:** the human, choosing quality and exploration breadth. Those two settings are all the spec needs to carry.
 
-> **`appetite_fit`** is validated by the Plan Critique's fresh-context feasibility reviewer (see `stelow-workflow-plan-critique` checklists — Scope Fit dimension). The Shape Up stage writes a preliminary value based on a mechanical check (scope count against the ceiling of 9). The Plan Critique evaluates it properly using the existing 5-reviewer infrastructure.
+> **`scope_fit`** is validated by the Plan Critique's fresh-context feasibility reviewer (see `stelow-workflow-plan-critique` checklists — Scope Fit dimension). Shape Up writes a preliminary value based on a mechanical check (scope count against the ceiling of 9). The Plan Critique evaluates it properly using the existing 5-reviewer infrastructure.
 >
 > | Value | Meaning |
 > |-------|---------|

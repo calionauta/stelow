@@ -80,7 +80,7 @@ state dir (`scope-1` → `scopes/scope-1.json`):
   "target_files": ["path/to/area.ts"],
   "test_map": { "tests/scope-area.test.ts": ["Observable outcome 1", "Observable outcome 2"] },
   "freeze_sha": "<sha-of-frozen-acceptance-text>",
-  "red_proof": { "failed_command": "npm test -- scope-area", "exit_code": 1 },
+  "red_proof": { "failed_command": "npm test -- scope-area", "exit_code": 1, "output_excerpt": "AssertionError: expected 200, got 500" },
   "baseline": { "npm test -- scope-area": 1 }
 }
 ```
@@ -92,9 +92,19 @@ fail-observed evidence: every criterion must map to at least one test —
 **AC-sem-teste=reject** (a scope with an unmapped criterion does not
 execute). `freeze_sha` pins the frozen acceptance text (tests freeze
 here — never edit the test to make it pass). `red_proof` records the
-observed FAIL before the fix. `baseline` records pre-change verify exit
-codes. A scope without its contract file executes against prose only —
-hosts surface that as an explicit condition instead of guessing.
+observed FAIL before the fix, and its `output_excerpt` is the failing run's
+own words — the one part of the proof a reader can check without trusting the
+author. `baseline` records pre-change verify exit codes. A scope without its
+contract file executes against prose only — hosts surface that as an explicit
+condition instead of guessing.
+
+Closing publishes these facts once: the close step unions every closed
+scope's contract into the card's `<state dir>/frozen-acceptance.json`, the
+single file a Done gate reads (`cli-tools/goals.md`, schema
+`#/definitions/frozen-acceptance`). Planning owes the contracts that union is
+built from, which is why a scope that closes with no
+`scopes/{scope-id}.json` cannot freeze instead of quietly contributing
+nothing.
 
 **After persisting:**
 - explicitly provide the saved path
@@ -118,6 +128,24 @@ Critical Initial Spikes (if applicable) + Main Functional Scopes.
 ### 2. High-Level Sequence of Identified Scopes
 Each scope with justification based on sequencing strategy and principles.
 
+**State the dependency levels, not just a flat order.** Group the scopes the
+way `Dependencies:` actually forces them: level 0 is what nothing blocks,
+level 1 is what only level 0 unblocks, and so on. That grouping is the plan's
+batch answer, and the dependency graph records the same thing in
+`parallel_batch` from the `[SCOPE-N]` blocks — so the prose and the derived
+grouping cannot drift. Do **not** call a level "safe to parallelize": dependencies
+allow it, and whether to fan out is gated at execution by file cohesion and
+review capacity, both of which the plan cannot know.
+
+```
+Level 0 (no dependencies)     : SCOPE-1
+Level 1 (unblocked by level 0): SCOPE-2, SCOPE-3
+Level 2 (unblocked by level 1): SCOPE-4
+```
+
+A level with one scope is normal and needs no apology — the honest plan says
+so instead of inventing independence to fill a batch.
+
 ### 3. Detailed Development Sequence per Scope
 
 For each scope, open with a machine block the tracker parses (see
@@ -132,8 +160,8 @@ For each scope, open with a machine block the tracker parses (see
 Dependencies: none
 ```
 
-Human headings (`### SCOPE-1: Title`) are also accepted by `sync-scopes`
-as a fallback, but the bracket form above is canonical — write it first.
+Human headings (`### SCOPE-1: Title`) are also accepted as a fallback, but the
+bracket form above is canonical — write it first.
 
 For each scope:
 - **Scope:** `[name]`
@@ -141,7 +169,7 @@ For each scope:
 - **Risk Score:** 1-5 (see Principles 0-6 in scopes-and-sequencing.md)
 - **Overall Scope Goal:** concise description
 - **Scope DoD:** what defines this scope as complete
-- **Dependencies:** which scopes must complete first (write as `Dependencies: SCOPE-1, SCOPE-3`; must be acyclic — `sync-scopes` refuses `blockedBy` cycles at ingest instead of stalling)
+- **Dependencies:** which scopes must complete first (write as `Dependencies: SCOPE-1, SCOPE-3`; must be acyclic — planning refuses `blockedBy` cycles up front instead of stalling)
 
 **Task table format:**
 

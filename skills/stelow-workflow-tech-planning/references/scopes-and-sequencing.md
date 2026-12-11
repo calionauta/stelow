@@ -124,7 +124,7 @@ scopes:
 | `3-5` | Standard range for complex features |
 | `5+` | High-complexity features with many edge cases |
 
-**How it works (see `stelow-workflow-scope-executor`):**
+**How it works:**
 Each iteration runs the full cycle: implement → verify (tests, lint, typecheck) → review (correctness + simplicity) → quality checks (UI or codebase audit). If any check fails, the error feeds into the next iteration. After max_iterations without success, the scope escalates to a human.
 
 **When to increase from default (3):**
@@ -162,10 +162,10 @@ Add when ALL conditions are true:
 Optimization goals NEVER run in the main agent. The routing is:
 
 ```
-optimization scope → stelow-workflow-scope-executor → subagent → **optimization goal** (see `cli-tools/goals.md` → Optimization Goals)
+optimization scope → subagent → **optimization goal** (see `cli-tools/goals.md` → Optimization Goals)
 ```
 
-The stelow-workflow-scope-executor delegates to a subagent with an acceptance contract that includes benchmark verify commands.
+The executor delegates to a subagent with an acceptance contract that includes benchmark verify commands.
 Never run optimization loops directly in the main agent — this creates infinite context.
 
 **Keep default routing (no `[EXECUTOR]`) when:**
@@ -270,3 +270,26 @@ Order remaining tasks based on their dependencies. Ensure task names are clear a
 2. Scopes should optimize for vertical coherence, deployment safety, operational independence, and incremental validation.
 
 Apply the sequencing principles (see above, Principles 0-6) for detailed task ordering within each scope.
+
+### Dependency levels are derived, never authored
+
+`Dependencies:` is the only dependency input a plan authors. Everything else
+is computed:
+
+| Reader | Mechanism | Gates what |
+|---|---|---|
+| dependency graph | refuse cycles; group by dependency level | which scopes may be dispatched together |
+| `ripwire . --plan-lanes --brief=<file>` | file-level collision + landing order between scopes that declare no dependency | whether an otherwise-allowed level is safe to run concurrently |
+| the executor | applies cohesion + review-capacity limits | the actual fan-out width |
+
+The plan never writes a batch list. Two authored sources of the same fact
+drift; a derived one cannot.
+
+### `target_files` is what makes the batch check possible
+
+A scope with no `[TARGET_FILES]` block is not a scope the executor can check
+for collision — it falls back to post-hoc audit only. Declare the files a
+scope expects to touch (source, tests, fixtures, config). "Unknown" is an
+honest value and should stay rare; wildcards (`src/auth/**`) are accepted by
+the tracker but are too coarse for a real collision check, so prefer concrete
+paths where the recon found them.

@@ -37,7 +37,6 @@ const README_PATH = join(PROJECT_ROOT, 'README.md');
 
 type Group = 'workflow' | 'product';
 const ALLOWED_GROUPS: readonly Group[] = ['workflow', 'product'];
-const ORCHESTRATOR_DIR = 'stelow-workflow-orchestrator';
 
 function groupFromDir(dirName: string): Group {
   if (dirName.startsWith('stelow-workflow-')) return 'workflow';
@@ -250,8 +249,6 @@ describe('SW-015 — README skill-count contract', () => {
   const sources = loadSources();
   const skillsByGroup: Record<Group, string[]> = { workflow: [], product: [] };
   for (const s of sources) skillsByGroup[s.group].push(s.dirName);
-  const orchestrator = sources.find((s) => s.dirName === ORCHESTRATOR_DIR);
-  const subSkills = sources.filter((s) => s.dirName !== ORCHESTRATOR_DIR);
 
   describe('source-of-truth enumeration', () => {
     it('canonical `find` selection matches independent immediate-directory enumeration', () => {
@@ -266,12 +263,11 @@ describe('SW-015 — README skill-count contract', () => {
       }
     });
 
-    it('contains one entry per skill on disk, exactly one orchestrator', () => {
+    it('contains one entry per skill directory on disk', () => {
       expect(sources).toHaveLength(expected.total);
-      const orchestrators = sources.filter((s) => s.dirName === ORCHESTRATOR_DIR);
-      expect(orchestrators).toHaveLength(1);
-      expect(subSkills).toHaveLength(expected.total - 1);
-      expect(orchestrator).toBeDefined();
+      // No skill is privileged: every directory is one usable skill.
+      const names = sources.map((s) => s.dirName);
+      expect(new Set(names).size).toBe(names.length);
     });
 
     it('every SKILL.md frontmatter name matches its directory name', () => {
@@ -286,7 +282,6 @@ describe('SW-015 — README skill-count contract', () => {
 
   describe('frontmatter group counts (derived from source)', () => {
     it('inclusive counts match the directories on disk', () => {
-      // Inclusive: entry/router, orchestrator, and every stage skill.
       expect(skillsByGroup.workflow).toHaveLength(expected.workflow.length);
       expect(skillsByGroup.product).toHaveLength(expected.product.length);
       // Sanity: workflow + product = total.
@@ -305,9 +300,10 @@ describe('SW-015 — README skill-count contract', () => {
       }
     });
 
-    it('product group contains no orchestrator; orchestrator is in workflow group', () => {
-      expect(skillsByGroup.product).not.toContain(ORCHESTRATOR_DIR);
-      expect(skillsByGroup.workflow).toContain(ORCHESTRATOR_DIR);
+    it('groups are disjoint and cover every skill', () => {
+      const overlap = skillsByGroup.workflow.filter((n) => skillsByGroup.product.includes(n));
+      expect(overlap).toEqual([]);
+      expect(skillsByGroup.workflow.length + skillsByGroup.product.length).toBe(expected.total);
     });
   });
 
@@ -437,11 +433,10 @@ describe('SW-015 — README skill-count contract', () => {
       return parseSkillRowsFromBlock(block!.body);
     }
 
-    it('Workflow block lists exactly the workflow skills on disk, including the orchestrator', () => {
+    it('Workflow block lists exactly the workflow skills on disk', () => {
       const rows = rowsFor('Workflow').sort();
       const expected = [...skillsByGroup.workflow].sort();
       expect(rows).toEqual(expected);
-      expect(rows).toContain(ORCHESTRATOR_DIR);
     });
 
     it('Product block lists exactly the product skills on disk', () => {
@@ -450,7 +445,7 @@ describe('SW-015 — README skill-count contract', () => {
       expect(rows).toEqual(expected);
     });
 
-    it('blocks are disjoint and union with orchestrator equals every source name', () => {
+    it('blocks are disjoint and their union equals every source name', () => {
       const workflowRows = rowsFor('Workflow');
       const productRows = rowsFor('Product');
       const allRows = [...workflowRows, ...productRows];

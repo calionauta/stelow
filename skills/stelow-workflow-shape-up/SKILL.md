@@ -21,7 +21,7 @@ metadata:
 
 # Shape Up Planning
 
-> **Tools:** See `../stelow-workflow-orchestrator/references/cli-tools/subagents.md` for subagent patterns.
+> **Tools:** See `../../references/cli-tools/subagents.md` for subagent patterns.
 
 ## Overview
 
@@ -58,7 +58,7 @@ This skill works standalone. Use the Input Detection section below to tell the s
 
 Before shaping, launch `subagent` to map context:
 
-Use the subagents tool (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`) in parallel for optional recon:
+Use the subagents tool (see `../../references/cli-tools/subagents.md`) in parallel for optional recon:
 
 ```
 2 parallel scouts (fresh context):
@@ -83,7 +83,7 @@ Read the outputs before proceeding.
 Run breadth-gated codebase recon before shaping (narrow: existence search;
 Core: structure + refs; Complete: + blast radius), then search existing
 features by workflow name/topic. Tool ladder (orient → navigate → fallback):
-`../stelow-workflow-orchestrator/references/cli-tools/code-map.md`. Full depth table, cymbal
+`../../references/cli-tools/code-map.md`. Full depth table, cymbal
 commands, fallback and output format: `references/tech-preview.md`.
 
 
@@ -93,15 +93,9 @@ commands, fallback and output format: `references/tech-preview.md`.
 This catches generic requests ("jogo de descoberta", "saas de psicologo")
 before assumptions get baked into a full spec.
 
-**Read mode:**
+**Locate the working directory:**
 ```bash
 WF_DIR="$(ls -td .stelow/*/*/ 2>/dev/null | head -1)"
-REVIEW_MODE="Auto"
-if [ -n "$WF_DIR" ]; then
-  # shellcheck disable=SC1091
-  source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../stelow-workflow-orchestrator/references/cli-tools/read-config.sh"
-  REVIEW_MODE=$(stelow_read_review_mode)
-fi
 ```
 
 **Generate assumption list internally** — check these categories:
@@ -120,7 +114,7 @@ fi
 |-------------|----------|
 | **Auto/Product Spec Gate** | Auto-resolve. AI fills assumptions in spec as notes. No questions. |
 | **Product Spec + Interface Gates** | Top-3 most critical assumptions. Each presented with AI recommendation.
-  Use the ask tool (see `../stelow-workflow-orchestrator/references/cli-tools/ask.md`).
+  Use the ask tool (see `../../references/cli-tools/ask.md`).
   Option format: "{assumption}. Recom: {resolution}" with "(Recommended)" marker. |
 | **Product Spec + Interface + Scopes / Product Spec + Interface + Tech Review / Product Spec + Interface + Tech Review + Code Diff** | Top-5 assumptions. User responds to each.
   AI recommendation marked as "(Recommended)". |
@@ -159,7 +153,7 @@ Read the `references/` files to guide the process:
 | `references/proposal-structure.md` | Output structure for the shaped proposal |
 | `references/output-expectations.md` | Strong vs weak output criteria |
 
-Use the ask tool (see `../stelow-workflow-orchestrator/references/cli-tools/ask.md`) for strategic questions when needed.
+Use the ask tool (see `../../references/cli-tools/ask.md`) for strategic questions when needed.
 
 After shaping:
 - Save to `.stelow/{YYYY-MM-DD}/{_dir}/plans/spec-product_{v}.md`
@@ -170,7 +164,7 @@ Each shaped proposal should include **product-level DoD and ACs** that define wh
 means from the user's perspective. These are distinct from technical DoD/ACs (added during
 Tech Planning) — they describe the **outcome**, not the implementation. For UI-bearing
 products, ground candidate ACs in curated checklists (see
-`../stelow-workflow-orchestrator/references/cli-tools/acceptance-checklist.md`) —
+`../../references/cli-tools/acceptance-checklist.md`) —
 breadth-scaled, sourced, and skipped gracefully when irrelevant or unreachable.
 
 Include in `spec-product.md`:
@@ -200,9 +194,8 @@ VALID=true
 
 grep -q "IN scope" "$SPEC" || { echo "VALIDATION_FAILED: missing IN scope"; VALID=false; }
 grep -q "OUT scope" "$SPEC" || { echo "VALIDATION_FAILED: missing OUT scope"; VALID=false; }
-grep -q -E "^(quality|appetite):" "$SPEC" || { echo "VALIDATION_FAILED: missing quality field (human-set: production / experimental; legacy appetite: accepted and mapped once)"; VALID=false; }
-grep -q "review_mode:" "$SPEC" || { echo "VALIDATION_FAILED: missing review_mode field (human-set: Auto / Product Spec Gate / Product Spec + Interface Gates / Product Spec + Interface + Scopes / Product Spec + Interface + Tech Review / Product Spec + Interface + Tech Review + Code Diff)"; VALID=false; }
-grep -q "appetite_fit:" "$SPEC" || { echo "VALIDATION_FAILED: missing appetite_fit field (LLM-set: does shaped proposal fit the knobs?)"; VALID=false; }
+grep -q -E "^quality:" "$SPEC" || { echo "VALIDATION_FAILED: missing quality field (human-set: production / experimental)"; VALID=false; }
+grep -q -E "^scope_fit:" "$SPEC" || { echo "VALIDATION_FAILED: missing scope_fit field (LLM-set: fits / cuts_needed / reshape)"; VALID=false; }
 grep -q -E "## (Risks|Rabbit ?holes)" "$SPEC" || { echo "VALIDATION_FAILED: missing Risks section"; VALID=false; }
 grep -q "Definition of Done" "$SPEC" || { echo "VALIDATION_FAILED: missing Definition of Done section"; VALID=false; }
 grep -q "Acceptance Criteria" "$SPEC" || { echo "VALIDATION_FAILED: missing Acceptance Criteria section"; VALID=false; }
@@ -215,7 +208,7 @@ if [ "$VALID" = false ]; then
 fi
 ```
 
-### appetite_fit — Preliminary Mechanical Check
+### scope fit — Preliminary Mechanical Check
 
 After the validation guard above, run a quick mechanical check on scope size
 against the single ceiling of 9:
@@ -224,23 +217,23 @@ against the single ceiling of 9:
 SCOPE_COUNT=$(grep -c '^### ' "$SPEC")
 
 if [ "$SCOPE_COUNT" -gt 9 ]; then
-  echo "APPETITE_WARN: $SCOPE_COUNT scopes exceed the ceiling of 9. Split the proposal or record why the ceiling does not apply."
+  echo "SCOPE_FIT_WARN: $SCOPE_COUNT scopes exceed the ceiling of 9. Split the proposal or record why the ceiling does not apply."
 fi
 ```
 
-If warnings fire, flag them in the output but do NOT block — the **Plan Critique** stage validates `appetite_fit` via its fresh-context feasibility reviewer (see `stelow-workflow-plan-critique` checklists). The critique's gap resolution (mode-dependent) handles `cuts_needed` and `reshape`. This aligns `appetite_fit` with the existing evaluation infrastructure instead of adding a dedicated subagent.
+If warnings fire, flag them in the output but do NOT block — **Plan Critique** then validates the scope fit via its fresh-context feasibility reviewer (see `stelow-workflow-plan-critique` checklists). The critique's own gap resolution handles `cuts_needed` and `reshape`.
 
-The `appetite_fit` field in the spec frontmatter is the **human-readable summary**; the Plan Critique validates it.
+The `scope_fit` field in the spec frontmatter is the **human-readable summary**; the Plan Critique validates it.
 >
 > **Knobs are constraints, not estimates:**
 > - `quality`, `exploration_count`, `exploration_hybrid` — set by the **human** during setup. How much the run may consider and how rigorously it is checked.
-> - `appetite_fit` — initial mechanical check in Shape Up, validated by Plan Critique (feasibility reviewer fresh-context) post-shaping. Does the proposal fit within the declared knobs?
+> - `scope_fit` — initial mechanical check in Shape Up, validated by Plan Critique (feasibility reviewer fresh-context) post-shaping. Does the proposal fit within the declared knobs?
 >
-> **If `appetite_fit = cuts_needed`:** the LLM suggests specific cuts. The human decides which to accept.
-> **If `appetite_fit = reshape`:** the proposal fundamentally exceeds the knobs — must be reshaped before continuing.
+> **If `scope_fit = cuts_needed`:** the LLM suggests specific cuts. The human decides which to accept.
+> **If `scope_fit = reshape`:** the proposal fundamentally exceeds the knobs — must be reshaped before continuing.
 > The LLM **never** widens the knobs. Knobs are fixed for the cycle.
 >
-> **How to define the knobs:** see `references/proposal-structure.md` — quality (rigor), exploration (breadth). Mode controls gates/questions independently (stored in `stelow.json#config`).
+> **How to define the knobs:** see `references/proposal-structure.md` — quality (rigor), exploration (breadth).
 
 ---
 
@@ -295,7 +288,7 @@ Interface Contrast (Build track; breadth proposals only on Explore)
 **This section executes after visual review Gate approval** (not immediately after shaping).
 
 When triggered by the orchestrator, confirm the proposal's IN/OUT table as
-an opt-out question (Pattern 3 form in `../stelow-workflow-orchestrator/stages/ask-patterns.md`,
+an opt-out question (Pattern 3 form in `../../references/cli-tools/ask.md`,
 proposal items as the option source —
 mapped scopes do not exist yet; they get their own confirm at the scope
 stage):
@@ -303,7 +296,7 @@ stage):
 1. **Keep IN?** — ask with multiSelect over the current IN items, ALL preselected (`selected: true`); unchecking removes. Include each item's one-line outcome as its description.
 2. **Add to IN?** — ask with multiSelect over OUT items, NONE preselected; checking adds.
 
-[Use the ask tool — see `../stelow-workflow-orchestrator/references/cli-tools/ask.md`]
+[Use the ask tool — see `../../references/cli-tools/ask.md`]
 
 > **⚡ Estimation Bias:** When presenting IN items, the model tends to suggest
 > removing items that **seem** complex, but could be simple to implement.
@@ -337,14 +330,14 @@ The shaped proposal is saved to:
 See `references/proposal-structure.md` for the expected output format.
 
 Completeness contract (the host validates these minima — never submit fewer):
-YAML frontmatter with `quality:` (or legacy `appetite:`) and `product_type:`; all four structure
+YAML frontmatter with `quality:` and `product_type:`; all four structure
 sections (unanswered questions, alternatives, proposal with problem/solution/
 dangers/out-of-scope, OUT/IN Scope Table); at least 800 words.
 
 criteria:
   - id: frontmatter
     kind: presence
-    text: "YAML frontmatter carries quality (or legacy appetite) and product_type"
+    text: "YAML frontmatter carries quality and product_type"
   - id: structure-sections
     kind: count
     text: "All four structure sections present (unanswered questions, alternatives, proposal, OUT/IN Scope Table)"
@@ -413,37 +406,3 @@ The skill will guide you through:
 
 If a tool is unavailable, check:
 `references/cli-tools/`
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : shape
-description    : Shape stage. Define run knobs, hill chart, rabbit holes.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : shape
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **shape** stage. Per stages.yaml the actions are
-`read, write`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

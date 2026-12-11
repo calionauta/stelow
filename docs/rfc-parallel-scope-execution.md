@@ -7,13 +7,23 @@
 > Production quality + wide exploration only.
 >
 > Shipped in v0.65.0-alpha (PR #16): `blockedBy` cycle refusal at ingest
-> (`sync-scopes`), cymbal transitive-disjointness check before parallel
+> (dependency levels), cymbal transitive-disjointness check before parallel
 > dispatch, parent-owned test-gated merge, pre-change regression baseline,
 > and the measurement mirror (`started_at/finished_at/duration_s/baseline`
-> + host-reported `cost`). Still parked (see §5; epic #15 closed pending
+> + host-reported `cost`).
+> Shipped later: the plan derives `parallel_batch` — the dependency levels a
+> host may dispatch from — so G2's "≥3 DAG-independent scopes" is a computed
+> fact instead of a hand-read one. Plan-time validation also states
+> its levels and runs `ripwire --plan-lanes` correctly (it previously called
+> ripwire with no directory, so the check silently never ran).
+> **Updated 2026-11-30 after verifying the primary sources:** G4 is no longer
+> parked (dependency-dense work is the measured failure case) and G6 carries
+> its number (≥45% wrong-patch acceptance even at high review effort). Both
+> were previously argued, not cited.
+> Still parked (see §5; epic #15 closed pending
 > measurement): schema
-> worktree-binding fields, G4 hub-first sequencing, CLI in-flight fields,
-> host mechanics (per-scope workers, G6 attention cap), and measured
+> worktree-binding fields, CLI in-flight fields,
+> host mechanics (per-scope workers), and measured
 > comparative data from real production-wide workflows.
 > **Question it settles:** does the CAID/Co-Coder pattern (manager + isolation +
 > test-gated merge) transfer from greenfield construction benchmarks to
@@ -47,8 +57,10 @@ merging (out of scope, per `scope-execution-strategy.md`).
 
 - **G1 — Exploration breadth.** Wide exploration (count 4–5) + production quality only. Narrower runs keep the sequential default:
   overhead dominates short critical paths.
-- **G2 — Batch size.** ≥3 DAG-independent scopes in the batch. With 1–2
-  independent scopes the sequential path wins on overhead alone.
+- **G2 — Batch size.** ≥3 scopes at the same dependency level. With 1–2
+  independent scopes the sequential path wins on overhead alone. The level
+  comes from `parallel_batch` in the plan, never from reading the plan by
+  hand.
 - **G3 — Verified disjointness.** Transitive-closure disjointness over
   `target_files`, computed via cymbal `refs` + `impact` (code, tests,
   fixtures, config) — **not** `target_files` set intersection, which is
@@ -57,20 +69,32 @@ merging (out of scope, per `scope-execution-strategy.md`).
   Layer 3 post-hoc audit.
 - **G4 — Hub files first.** Scopes sharing transitive dependencies run
   sequential first (hub/abstraction scopes before leaf scopes), then the
-  parallel batch. Never parallelize across a shared hub.
+  parallel batch. Never parallelize across a shared hub. Co-Coder isolates
+  structural hub files before partitioning for exactly this reason, and the
+  failure case is measured: gains collapse on dependency-dense work (7
+  workloads sharing 15 files) while separable work scales. **Graduated from
+  parked on 2026-11-30** — the evidence for it now outweighs the evidence
+  against.
 - **G5 — Parent-owned test-gated merge.** The parent (consolidator) merges
   each worktree; every merge runs the scope's contract verify commands.
   Merge failure routes to R1/R3, never to scope-worker negotiation.
 - **G6 — Attention cap.** Max 2 scopes concurrently awaiting human review
   (default; human-adjustable). Excess completions queue. Parallelism is
-  bounded by review throughput, not just by scope independence.
+  bounded by review throughput, not just by scope independence. **Why 2, and
+  why this is the real ceiling:** high-effort AI review still accepted 45–51%
+  of wrong patches (67–78% at low effort) across three models — 90 SWE-bench
+  patches, preregistered, Nov 2026 — because a reviewer is not a gate. And
+  output does not scale linearly with input: NBER w35275 reports AI-assisted
+  commits up ~240% and projects ~80% but releases only ~30%, consistent with
+  human adjudication absorbing the difference. A third concurrent scope adds
+  a third queue item to that same bottleneck.
 - **G7 — Brownfield flag.** If cymbal recon confidence is low or legacy
   coupling evidence exists (god files, dynamic imports, reflection),
   sequential stands unless the human explicitly overrides (recorded).
 
-This also resolves an internal tension: `scope-executor` invocation guidance
-calls "sequential when parallel is safe" *weak* execution, while the strategy
-doc defaults to sequential. Under this RFC, **"safe" := G1–G7 pass**.
+This also resolves an internal tension: skill guidance called "sequential when
+parallel is safe" *weak* execution, while the strategy doc defaults to
+sequential. Under this RFC, **"safe" := G1–G7 pass**.
 
 ## 3. Recovery (ownership is doctrine, mechanics are host work)
 
@@ -113,12 +137,12 @@ own substrate mechanics that differ per harness; the CLI is the seam.
 
 | Piece | Lives in | Why |
 |---|---|---|
-| G1–G7 eligibility, "safe" definition | Core (`stages/execution.md`, scope-executor SKILL) | Methodology read by the LLM; a host fork would silently change behavior |
-| Scope-contract extension (isolation requirement, worktree binding, merge owner) | Core (`stelow.json` / scope-contract schema) | Portable state; hosts read, never redefine |
-| Metrics schema M1–M5 + abort criteria | Core (`stelow.json`) | Cross-host comparison must share units |
+| G1–G7 eligibility, "safe" definition | Skill (`stelow-workflow-testing-execution`) | Methodology read by the LLM; a host fork would silently change behavior |
+| Scope-contract extension (isolation requirement, worktree binding, merge owner) | Skill (`scope-contract.json`) | Portable artifact; hosts read, never redefine |
+| Metrics schema M1–M5 + abort criteria | Skill (record conventions) | Cross-host comparison must share units |
 | Recovery doctrine R1–R5 | Core | Ownership semantics are methodology, not tooling |
-| `lock acquire/release/check` | CLI (`scripts/stelow`) — exists | Already the portable prevention primitive |
-| `status` / `sync-scopes`: in-flight + worktree fields | CLI (small extension) | State mechanics, host-agnostic |
+| `lock acquire/release/check` | Host | Hosts already own their lock primitives |
+| in-flight + worktree fields for running scopes | Host | State mechanics, host-agnostic |
 | Worktree provisioning, per-scope workers, merge execution | Host | Threads, FS layout, and git substrate differ per harness (bb child threads, CLI subagents, …) |
 | Attention cap G6 enforcement point | Host (cap value set by core doctrine) | Inbox/review surface is host-owned; the number is methodology |
 | Token/cost readouts for M2 | Host | Provider usage data lives in the host |
@@ -127,8 +151,8 @@ own substrate mechanics that differ per harness; the CLI is the seam.
 Concretely for `bb-plugin-stelow`: child threads per scope, worktree per
 scope, parent-thread merge with `verify`, inbox cap on concurrent completions,
 token rows feeding M2, automation-rule style scheduling for the reconcile
-sweep. None of this changes `stelow.json` semantics — the board reads the
-same state the CLI writes.
+sweep. None of this changes the artifact semantics — the board reads the same
+files the skills write.
 
 ## 6. Open questions
 
@@ -149,4 +173,4 @@ same state the CLI writes.
 - Multi-Agent Teams Hold Experts Back (Pappu et al., 2026) — https://arxiv.org/abs/2602.01011
 - Building a C compiler with a team of parallel Claudes (Anthropic, Feb 2026) — https://www.anthropic.com/engineering/building-c-compiler
 - stelow `docs/scope-execution-strategy.md` (3-layer pipeline; worktree rejection rationale this RFC partially reopens — experimentally, not by default)
-- stelow `skills/stelow-workflow-orchestrator/references/cli-tools/file-locking.md` (lock protocol, "Why not worktree?")
+- stelow `docs/scope-execution-strategy.md` (lock protocol, "Why not worktree?")

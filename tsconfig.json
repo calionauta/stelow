@@ -17,7 +17,7 @@
   },
   "include": [
     "scripts/**/*.ts",
-    "types/**/*.d.ts"
+    "references/**/*.d.ts"
   ],
   "exclude": [
     "node_modules",

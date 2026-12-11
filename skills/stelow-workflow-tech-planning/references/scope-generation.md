@@ -10,7 +10,7 @@ Delegate to a planner subagent (see `cli-tools/subagents.md`):
 - Inputs (all via `reads:`):
   - `.stelow/{YYYY-MM-DD}/{_dir}/plans/spec-product_{v}.md` (canonical product spec)
   - `.stelow/{YYYY-MM-DD}/{_dir}/interfaces/selected-interface.md` (user's chosen interaction direction from int-gate — exists by this stage; absent only if interface stage was skipped via Review Mode)
-  - `.stelow/{YYYY-MM-DD}/{_dir}/interfaces/breadboard.json` (the chosen interface as a map: places, affordances, wiring — see `../../stelow-workflow-orchestrator/references/breadboard.md`; absent only when the interface stages were skipped)
+  - `.stelow/{YYYY-MM-DD}/{_dir}/interfaces/breadboard.json` (the chosen interface as a map: places, affordances, wiring; absent only when interface exploration was skipped)
   - `.stelow/{YYYY-MM-DD}/{_dir}/architecture/selected-architecture.md` (chosen construction direction from the architecture stage — exists by this stage; absent only for legacy states predating the stage)
   - context/tech-recon.md (tech constraints from shape:12)
 - `context: "fresh"` — planner must NOT inherit orchestrator's deliberation
@@ -56,7 +56,7 @@ creates a receipt that must be cited by `spec-tech.md`; optional tools are
 never installed from a workflow.
 
 ```bash
-bash <skill-dir>/../../stelow-workflow-orchestrator/references/cli-tools/recon.sh feature-recon
+bash <skill-dir>/../../../references/cli-tools/recon.sh feature-recon
 ```
 
 ```bash
@@ -70,7 +70,7 @@ fi
 
 # Read exploration breadth from workflow config (canonical source via helper)
 # shellcheck disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../stelow-workflow-orchestrator/references/cli-tools/read-config.sh"
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../../references/cli-tools/read-config.sh"
 EXPLORATION_COUNT=$(stelow_read_exploration_count)
 
 # Read spec-product for IN scope concepts
@@ -146,13 +146,46 @@ for SCOPE_LINE in $(grep -n "^### " "$SPEC_TECH" | sed 's/:.*//'); do
   if ! tail -n +$SCOPE_LINE "$SPEC_TECH" | head -80 | grep -q "^| # .* Task "; then
     echo "VALIDATION_WARN: scope at line $SCOPE_LINE has no Tasks table (Shape Up hill chart). Consider adding one for runtime tracking."
   fi
+  # Every Tasks row needs its id in the first cell (`3.1`, `T1`): the planning
+  # pass copies those cells into `declaredTasks`, and that field is the only
+  # input to the close guard. A row whose first cell is decorated (`**Total**`) declares
+  # nothing — work nobody can claim. WARN, and name the cells.
+  BAD_IDS=$(tail -n +$SCOPE_LINE "$SPEC_TECH" | head -80 | awk -F'|' '
+    /^### / || /^\[SCOPE-/ { if (in_tasks) exit }
+    /^\|[[:space:]]*#/ { in_tasks = 1; next }
+    in_tasks && /^\|/ {
+      id = $2; gsub(/^[[:space:]]+|[[:space:]]+$/, "", id)
+      if (id ~ /^:?-+:?$/ || id == "") next
+      if (id !~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/) bad = bad (bad == "" ? "" : ", ") id
+    }
+    END { print bad }
+  ')
+  if [ -n "$BAD_IDS" ]; then
+    echo "VALIDATION_WARN: scope at line $SCOPE_LINE has Tasks rows whose first cell is not an id ($BAD_IDS) — they cannot be declared."
+  fi
 done
 
-# Check sequencing with real lane computation (cycles + landing order).
-# --brief takes ONE LINE PER LANE: build it from the scope headings.
-grep "^### " "$SPEC_TECH" | sed 's/^### //' > /tmp/stelow-lanes.txt
-ripwire --plan-lanes --brief=/tmp/stelow-lanes.txt 2>/dev/null || \
-  echo "VALIDATION_WARN: ripwire absent — falling back to manual dependency review"
+# Check sequencing with real lane computation (collisions + landing order).
+# TWO readers, different jobs — do not swap one for the other:
+#   a) blockedBy is the AUTHORED dependency graph, and the only thing that gates
+#      dispatch. Planning refuses cycles and derives `parallel_batch`
+#      (one level per entry) from it — that derived array is what the executor
+#      consumes, so it is the authoritative batch answer.
+#   b) ripwire --plan-lanes adds what blockedBy cannot see: file-level
+#      collisions between scopes that declare no dependency (an undeclared but
+#      real coupling). Advisory only.
+# `ripwire` needs the directory argument; without it the call exits 1 and the
+# fallback hides that the check never ran. Build the brief from the scope
+# blocks so each lane names its target files — a bare title binds to no file.
+if command -v ripwire >/dev/null 2>&1; then
+  grep -E '^\[SCOPE-[0-9]+\]' "$SPEC_TECH" > /tmp/stelow-lanes.txt
+  ripwire . --plan-lanes --brief=/tmp/stelow-lanes.txt 2>/dev/null \
+    || echo "VALIDATION_WARN: ripwire --plan-lanes failed — no computed landing order; blockedBy review only"
+else
+  echo "VALIDATION_WARN: ripwire absent — no landing order computed; blockedBy review only"
+fi
+# After persisting spec-tech, run the derivation the executor trusts:
+#   derive dependency levels, refusing cycles
 
 if [ "$VALID" = false ]; then
   echo "Required scope fields missing. Regenerating with validation errors flagged..."

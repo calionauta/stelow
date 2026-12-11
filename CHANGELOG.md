@@ -3,6 +3,309 @@
 All notable changes to this project are documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **A spec's Tasks table is a projection, not a claim.** A host could read the
+  tasks a technical spec declares and present them as pending work nobody ever
+  executed, and a scope could close with every declared row still open. The plan
+  is now copied, statusless, into `wf.scopes[i].declaredTasks` by the single
+  canonical parser (`stelow sync-scopes`), kept apart from `tasks` so no surface
+  can read a declaration as progress; a declared row becomes work only when a
+  worker claims it with `stelow scope seed-tasks`. `stelow scope done` refuses
+  while a declared id has no claimed task, naming both exits: claim it (a
+  `skipped` claim counts — the worker saw the row and decided), or drop it from
+  the plan's Tasks table with the reason recorded there and re-run
+  `stelow sync-scopes`, which refreshes `declaredTasks` alone so an
+  in-place edit never re-parses the other scopes back to `pending` the way a new
+  plan revision does (dropping is the only plan-side exit: a row kept under a
+  new id still declares work, and editing a row's text keeps its id declared, so
+  claim the adapted row too). The id is the row's first cell as
+  written (`3.1`, `T1`), and a row whose first cell is not a plain token is
+  warned about instead of dropped — the same parser already refuses to sync zero
+  scopes from a spec that names them. The open-task refusal names its own writer
+  and the rows to pass for the same reason: a guard with no exit is a bug here
+  too, and `seed-tasks` replaces the planned list, so obeying it with only the
+  open ids would delete the finished rows the audit reads.
+
+- **A question says which configuration field already answered it.** A card
+  chose verification rigor, how many directions to compare and how much human
+  review when it was created, and the run asked all three again: the catalog
+  said only that a stage owed a question, never that one of them already had an
+  answer. A question entry may now declare `answered_by_config` — the key of a
+  workflow configuration field that answers it
+  (`stelow.schema.json` `/definitions/workflow/properties/config`), so a host
+  reads the key and never the question's id or meaning, and `setup` publishes
+  its three declaration asks with it. The configuration is the record, so such
+  an entry declares no `gate` and no `receipt`; an entry without the key is
+  still owed. `validate-stages.py` refuses a key the workflow configuration
+  does not declare, or one marked deprecated: a typo there reads as "not
+  answered" and nothing else in the pipeline would notice.
+
+- **The card's frozen acceptance is one file the methodology writes.** Every
+  host's Done gate reads `<state dir>/frozen-acceptance.json`, and nothing
+  produced it: the four evidence facts were only ever written per scope, so a
+  gate either fails open on a real card or refuses with a redirect to a command
+  that did not exist. Closing a scope now projects the card's snapshot — the
+  union of every closed scope's contract `test_map` plus each Record's
+  `red_proof` and `baseline`, frozen at the full HEAD — and `stelow freeze`
+  (new) rebuilds the same file after any later commit. Declared once, in
+  `stelow.schema.json#/definitions/frozen-acceptance`, so a host walks neither
+  the scopes nor a shape of its own.
+- **The projection refuses its own gaps instead of publishing them.** A closed
+  scope with no `scopes/{scope-id}.json`, an empty `test_map`, no certifying red
+  proof or no baseline refuses the close with exit 1 **after** the scope is
+  recorded `done` (re-running `stelow scope done` there answers "finished scopes
+  never regress", so that is not the exit) and names the write that unblocks it
+  plus `stelow freeze`. A refusal or a skip also RETRACTS the snapshot an
+  earlier close wrote: the old file still matches HEAD, so leaving it would
+  certify a card whose freeze just failed — the fail-open this port exists to
+  remove. `red_first=off` writes no snapshot at all, and takes back one it
+  published while the rule was on: a file claiming a freeze with no evidence
+  behind it is worse than no file.
+- **The snapshot is exempt from the artifact manifest and the strict audit.**
+  The CLI writes `frozen-acceptance.json`, so counting it as a workflow output
+  would make `advance` register a file no worker authored and
+  `audit-trail build --strict` demand a manifest row (or a move out of the
+  state dir) for the file the close just wrote — the dead end the `runs/`
+  exemption already describes. Only that file is exempt: the per-scope
+  contracts stay in both walks, so they keep travelling in the card's receipt
+  and a contract authored after the last advance is still refused by name.
+- **Three host-side rules the Bucket stage paid for, in the host blueprint.**
+  A known-benign engine warning is classified and never spends a retry, backoff
+  or inbox row (§6, §9); a dedupe mask keeps the identity it hashed, so a mask
+  may drop what varies per occurrence but never what distinguishes two items —
+  the distinguishing value is captured beside it (§8, §13); and a rule is stated
+  once per prompt, with the kept rules pinned against the next shrink pass (§6).
+  The duplicated list in §9 that the same reading exposed is gone.
+- **`red_first` is stated once, where the key is defined.** The resolution order
+  (`STELOW_RED_FIRST` > `config.red_first` > the quality default) and the fact
+  that `off` is reachable only when one of them literally says off now live in
+  `stelow.schema.json`'s `config.red_first` description; `read-config.md` and
+  `read-config.sh` point at it instead of restating it. An `auth` posture and a
+  defined `review_gates` are not red_first off, which is how a host read them.
+
+### Changed
+
+- **A red proof must quote the failing run.** `output_excerpt` is required by
+  the scope contract (`stelow.schema.json`, `types/stages.ts`, the audit's
+  `red-missing` flag and `scripts/pre-commit-record.sh` as well as the close
+  guard): the snapshot carries the proof verbatim, so a proof with nothing to
+  quote freezes into an uncertifiable snapshot and the refusal would land at
+  Done, far from the scope that owed it. `scope done` refuses on
+  `red_proof.output_excerpt` under `red_first=strict`.
+
+### Fixed
+
+- **A transition refusal could tell the reader to advance to a sentence.** The
+  review-mode/skip refusal derives its redirect from the CANDIDATE's route
+  position, and a candidate off the current route has none — a `bugfix` or
+  `investigate` card refused `plan-gate` printed `advance directly to (the stage
+  after it) instead`. A guard with no exit is a bug in the methodology, not in
+  the host that shells out to it. The refusal now prints the successor only
+  after the same legality check `advance` applies to a legal move: the
+  successor first, then the card's own forward move, and the legal set only
+  when neither is walkable (`from 'triage' the legal moves are: select`).
+  `transition_facts redirect` returns an empty successor instead of the
+  placeholder, and the caller decides.
+- **The skip refusal named a door the machine refuses.**
+  `transition_facts redirect` derives the successor from the CANDIDATE's route
+  position, so a card that does not sit immediately before the skipped stage
+  got a successor it cannot reach: at `gate`, `plan-gate`'s successor is
+  `execution`, and `advance execution` from `gate` is refused
+  (`allowed: scope,shape`) by both the previous helper and this one. The
+  refusal now prefers the successor, falls back to the card's own forward move
+  when the successor is not walkable, and names the legal set only when
+  neither is — so the door it names is a move `advance` accepts, verified by
+  the same check.
+- **A refusal could name two stages at once.** The forward projection declares
+  several targets for some stages (`gate`: `scope, execution`; likewise
+  `context` and `verification`), and the fallback captured all of them, so the
+  refusal printed the door across two lines — `advance directly to scope` /
+  `execution instead` — naming no single move. The legality check passed it
+  because `grep -qx` matches a multi-line pattern. A door is now always exactly
+  one move, and it is checked with `grep -qxF` against the legal set. Reachable
+  with no intent edit through the entry skill's own reclassification: a
+  `feature` card at `gate` switched to `intent: investigate` has no `plan-gate`
+  on its route, so the successor is empty and the projection decides.
+- **The audit-trail `error` sentence said "no reason given" where a sibling verb
+  had the reason.** A stage the transitions reference has no section for makes
+  `transition_facts` exit silently, and `next`/`advance` synthesise
+  `no transition defined from stage '<x>'` afterwards; the probe saw only the
+  silence. It now synthesises the same sentence, and the message points at
+  `stelow next`, so the refusal never shrugs at a diagnosable state.
+- **The scope-close refusal named four JSON keys and a step number.** `stelow
+  scope done` refusing red-first evidence said
+  `record, red_proof, freeze_sha, baseline (see scope-executor Step 3e-bis)` — a
+  pointer to prose a worker may never have loaded, from the most repeated
+  refusal in the plugin's log. It now names the write that actually flips the
+  guard: fill `scope.record` in `stelow.json` (the step that mirrors the
+  markdown evidence into the tracking file) and re-run
+  `stelow scope done --scope <id>`. Nothing in `scripts/` parses the markdown
+  iteration-state file, so a `## Record` section alone leaves the guard shut —
+  naming it was a refusal that sent the worker straight back to itself. `record`
+  is a field of `scope.record`, never a verb — `scope done` admits
+  `start|done|seed-tasks` only.
+- **The audit-trail refusal named the unregistered files but no action.** The
+  door existed and the sentence omitted it: advancing the stage rebuilds the
+  `artifacts:` manifest from every file under the state dir, so the next
+  `stelow advance` registers them. `--strict` now says so, and says where a file
+  that should not ship belongs (outside the state dir).
+- **A refusal on a terminal stage named moves that do not exist.**
+  `investigate` ends at `audit`, where `stelow next` reports no legal move at
+  all, and the two sentences above assumed a forward move always exists: the
+  skip/policy refusal printed `the legal moves are: ` (empty set) and the
+  invalid-transition refusal printed `(allowed: )`, while `audit-trail
+  --strict` named an advance that would itself be refused. All three now name
+  the terminal case and the move a finished card still has — finish the card or
+  open a rework scope, and for `--strict`, register the file in `state.md`'s
+  `artifacts:` manifest.
+- **A failed probe was reported as a fact about the workflow.** Asking the
+  transition rule for the legal moves was guarded with
+  `if resolve_transition_context 2>/dev/null`, but that resolver ends in `die`
+  and `die` exits — the `if` never came back, so `audit-trail build`, `check`
+  and `path` failed SILENTLY (exit 1, no output) on any state the resolver
+  rejects, losing the diagnosis with them; the host renders that as
+  `unavailable` and the audit-trail gate goes dark. And because any failure of
+  the probe fell into the "terminal" branch, a `feature` card at `audit` was
+  told `This stage ends the workflow's route` when `stelow next` reports
+  `allowed: ['execution']`. The probe now runs in a subshell (one that resolves
+  and queries together, since the resolved stage only lives where it was set)
+  and carries three outcomes — advance, terminal, unresolved — with the
+  unresolved one reporting the resolver's own reason.
+- **A workflow-resolution refusal never printed, and left a stale snapshot.**
+  `scripts/stelow` runs under `set -e`, and `selection=$(stelow_workflow_index …)`
+  is a plain assignment, so a failing resolution aborted the script before the
+  branch that formats the reason: `scope` refused with exit 1 and no message,
+  and `freeze` left the card's previous `frozen-acceptance.json` in place while
+  the file still matched HEAD. Both assignments are tested now (`|| code=$?`),
+  so `scope start` prints its reason instead of exiting silently, and `freeze`
+  retracts the snapshot before it refuses.
+
+## [0.88.12-alpha] - 2026-12-01
+
+### Added
+
+- **The entry skill says where research belongs.** A task that is "implement X
+  but I need to research first" has no named home today, and the two obvious
+  moves are both wrong: reclassifying to `investigate` skips shape, scope and
+  planning — the stages the research exists to feed — and doing research inside
+  a feature scope leaves it untracked. The entry skill now states that research
+  with commit intent is a **`spike` scope** (typed, `blockedBy`-gated, executed
+  as recon + research), and that reclassification is legal only when the task
+  turned out to have no build in it, with the `session.log` receipt and a
+  `stelow next --json` check that the route actually moved.
+
+### Fixed
+
+- **The `investigate` track ran the full strategic-context fan-out for nothing.**
+  That route is `triage → select → setup → context → audit`, so the 5 strategic
+  approaches and 8 domain libraries have no Shape, Scope or Planning downstream
+  to consume them — yet `context` gated only on `quality` and `review_mode`.
+  The pre-check already had a reduced-ask path for `refactor`/`bugfix`; an
+  investigative route now skips the matrix outright and delivers the
+  investigation as the artifact the closing audit evaluates.
+- **The audit playbook assumed implementation on every route.** It instructed
+  the reader to pass `spec-tech_v{N}.md`, which an `investigate` workflow never
+  produces: the critique would grade every criterion as failed against work that
+  was never in scope, and a review mode without gates has no approver to catch
+  it. The playbook now branches on intent first — implementation routes keep the
+  workflow audit, the investigative route uses the critique skill's Context
+  mode (directory/URL source of truth), with the `audit-trail build --strict`
+  receipt still mandatory on both.
+
+## [0.88.11-alpha] - 2026-11-30
+
+### Added
+
+- **The evidence register now says what actually pays.** Five primary sources
+  added after verifying the abstracts, and the framing changed with them: the
+  win is **self-checking and fresh context** — parallelism is only how you buy
+  them. The isolating study (Nov 2026) measures parallel subagents at **1–5pp
+  for up to 3.8× cost**, most of it recovered by one sentence telling a single
+  agent to probe the reference program first. Supporting rows: planners keep
+  improving with team size while implementers and verifiers plateau past four
+  workers; 2 diverse agents match 16 homogeneous ones; high-effort review still
+  accepted ≥45% of wrong patches; and bug-hunting resolves 4.7% with the
+  difficulty in discovery, not repair.
+- **The parallel batch is derived, not hand-read.** `sync-scopes` now writes
+  `wf.parallelBatch`: one entry per dependency level of the plan's `blockedBy`
+  graph, each level unblocked by the entries before it. Levels are computed by
+  topological ascent (a plan may number a dependency root `SCOPE-5`), and they
+  are the only legal batch source — a batch mixing two levels would dispatch a
+  scope before its dependency closed. It answers *what could be ready
+  together*, never *what is safe to fan out*: file cohesion and review capacity
+  are still gated at the execution stage. Two integration tests pin the level
+  arithmetic and the idempotent path (whose reply used to omit the key, so a
+  host's second read looked like "nothing is parallelizable").
+- **The plan states its levels.** `spec-tech` §2 now groups scopes by the level
+  their `Dependencies:` forces instead of only listing a flat order, and states
+  them as dependency levels — not as an independence claim the planner cannot
+  verify.
+
+### Fixed
+
+- **A host whose helper predates `parallelBatch` would have looped.** Skills and
+  the helper do not always ship together: a host can sync the new executor text
+  while still vendoring an older `scripts/stelow` that cannot write the field.
+  The executor now says what to do when the field is absent — fall back to the
+  `blockedBy` graph — instead of "run `sync-scopes` first", which on such a host
+  never terminates.
+- **`sync-scopes` exit-code doc overstated exit 1.** Unreadable tracking warns
+  and exits 0 (state unchanged); only a `blockedBy` cycle exits 1. Corrected in
+  the helper's own `schema` output, which is what a host reads.
+- **A rework scope could be dispatched in parallel with the scope it reworked.**
+  The `blockedBy` level derivation read the id set computed *before* the overlay
+  merge, but that merge appends a host-created `audit-gap` scope — or renumbers
+  it onto a fresh id. Deriving from the stale set silently dropped the rework's
+  dependencies, putting it at level 0. Levels are now derived from the final
+  scope list, after the merge, and the derivation is a single function called
+  from both paths.
+- **The idempotent reply hid host-created scopes.** When scopes were already in
+  sync, `sync-scopes` echoed the *stored* `parallelBatch`, so a rework scope
+  appended since the last sync had no level until the spec itself changed —
+  invisible to a dispatcher reading the reply. The reply now re-derives and
+  persists when it differs. (Both bugs were caught by the new regression test
+  before they shipped.)
+- **The plan-time ripwire check never ran.** `scope-generation.md` called
+  `ripwire --plan-lanes --brief=…` with no directory argument, so the binary
+  exited 1 every time and the `||` fallback printed a warning that read like
+  "no collisions found". It now passes `.`, is guarded by `command -v`, builds
+  the brief from the `[SCOPE-N]` blocks, and says plainly when no landing order
+  was computed. Its role is now stated against the derived batches instead of
+  competing with them: `blockedBy` gates dispatch, `--plan-lanes` adds the
+  file-level collisions `blockedBy` cannot see.
+- **Co-Coder portability table.** The `2.10×` speedup / `−28%` cost row was the
+  CodeProjectEval (GPT-5 Mini) result attached to the DevEval pass rate; DevEval
+  is `1.81×` / `−28%`. The dependency-dense benchmark (20.1% → 34.1%, `2.10×`,
+  `−35%`) is now quoted with its own numbers.
+
+### Changed
+
+- The evidence row for CAID names arXiv v2 as the source of `+25.6/+14.7pp` and
+  records that the v1 preprint said `+26.7/+14.3pp`, so a reader who checks the
+  abstract against a stale citation knows why the two disagree.
+- **Two provenance corrections to the existing register.** The CooperBench
+  `68.6% → 46.5% → 30.0%` ladder is a project *blog* figure, not in the paper —
+  the paper's own abstract reports the 30% penalty without the ladder, so it is
+  now labeled as such. The `clawRxiv 2604.00736` coefficients were quoted with
+  false precision; the row now marks the source as an unrefereed preprint with
+  unverified constants. Also fixed a leftover `2.10×` attached to the DevEval
+  pass rate in the evidence prose paragraph (the row had been corrected, the
+  paragraph had not).
+- **G4 and G6 stopped being arguments.** G4 (hub files first) graduates from
+  parked: dependency-dense work is the measured failure case. G6 (attention
+  cap) keeps its default of 2 and gains the number behind it — ≥45% wrong-patch
+  acceptance even at high review effort.
+- `types/stages.ts` mirrors the tracking shapes it was silently missing
+  (`WorkflowScope`, `ParallelBatch`). It deliberately does **not** re-derive the
+  batch: the CLI is the only computer, hosts only read, so there is no second
+  implementation to drift.
+- `docs/cli.md`, the helper's `schema sync-scopes` output and the RFC's
+  shipped/parked split now carry `parallelBatch`; the RFC's G2 gate reads it
+  instead of "≥3 DAG-independent scopes in the batch" as a hand-counted fact.
+
 ## [0.88.10-alpha] - 2026-11-16
 
 ### Added
