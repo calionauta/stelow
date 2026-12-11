@@ -374,11 +374,8 @@ Interaction guidelines plus the 7-part recommended output structure:
 
 This skill pairs especially well with:
 
-- `stelow`
-  for the complete product definition workflow (shaping, critique, planning, execution routing)
-
-- `stelow-workflow-scope-executor`
-  for routing approved scopes to the correct executor
+- `stelow-workflow-shape-up`
+  for shaping a proposal before any of it gets built
 
 - `stelow-product-discovery`
   for validating ideas with short learning cycles
@@ -453,37 +450,3 @@ Should NOT activate: "commit quarterly targets" (fixed planning, not exploration
 - Say so: evolution needs diversity; manufacture a second option first.
 ### Metrics punish exploration
 - Flag the blindness explicitly; protect one exploration budget line.
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : context
-description    : Strategic context. Market analysis, JTBD, domain detection. Gated by `context:5` (quality/review mode): experimental+Auto skips; experimental otherwise reduced ask. See the context stage, section 5.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : setup
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **context** stage. Per stages.yaml the actions are
-`read, write`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

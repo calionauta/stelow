@@ -24,7 +24,7 @@ A skill for producing rigorous, structured market analysis using multiple comple
 
 ## Interaction Tool Guidelines
 
-**IMPORTANT**: When the user needs to choose between predefined options, ALWAYS ask through the portable ask contract (`../stelow-workflow-orchestrator/references/cli-tools/ask.md` — host-native question tool, else `stelow ask`, else enumerated text) with enumerated format:
+**IMPORTANT**: When the user needs to choose between predefined options, ALWAYS ask through the portable ask contract (`../../references/cli-tools/ask.md` — host-native question tool, else `stelow ask`, else enumerated text) with enumerated format:
 - Options with short `label` and `description`
 - Examples: variant selection (General Deep/Weekly Intelligence), topic confirmation, geographic focus, etc.
 
@@ -37,7 +37,7 @@ A skill for producing rigorous, structured market analysis using multiple comple
 
 ## Evidence Policy
 
-When either variant relies on external market facts rather than context the user supplied, use the shared web-research contract (`../stelow-workflow-orchestrator/references/cli-tools/web-research.md`). It establishes source quality, recency, coverage, and no-fabrication rules; `last30days` is complementary when current signals materially affect the analysis.
+When either variant relies on external market facts rather than context the user supplied, use the shared web-research contract (`../../references/cli-tools/web-research.md`). It establishes source quality, recency, coverage, and no-fabrication rules; `last30days` is complementary when current signals materially affect the analysis.
 
 When a market claim rests on a news item, announcement, or rumor (competitor launch, funding round, "everyone is saying"), run `calionauta-news-critical-evaluation` at quick depth on it first and carry its Status and Unknowns into the analysis. Treat engagement-ranked social signals as sentiment, not as evidence.
 
@@ -72,7 +72,7 @@ Organize the analysis into:
 
 ### How to Apply
 
-1. **Ask the user for their inputs** (if not already provided, via the portable ask contract in `../stelow-workflow-orchestrator/references/cli-tools/ask.md`):
+1. **Ask the user for their inputs** (if not already provided, via the portable ask contract in `../../references/cli-tools/ask.md`):
    - Confirm:
      - **Variant**: "General Deep Analysis" (broad strategic study) or "Weekly Intelligence Canvas" (7-day competitive intelligence)
      - **Study Topic**: The market, industry, or topic to analyze
@@ -91,7 +91,7 @@ Use this for a structured 7-day competitive intelligence report. Best suited for
 
 ### Required Inputs (ask the user if not provided)
 
-- Ask through the portable ask contract (`../stelow-workflow-orchestrator/references/cli-tools/ask.md`) to gather:
+- Ask through the portable ask contract (`../../references/cli-tools/ask.md`) to gather:
   - `{my business}`: The user's company or product
   - `{my job to be done or niche}`: The market/niche to analyze
 - Always include option: "I want you to recommend based on context"
@@ -289,37 +289,3 @@ Should NOT activate: "our sprint plan" (execution, not analysis).
 - Timebox: a weekly canvas exists precisely to stop one-shot mega-reports.
 ### Client wants a number (TAM)
 - Give ranges with method attached; single-point TAMs are fiction.
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : context
-description    : Strategic context. Market analysis, JTBD, domain detection. Gated by `context:5` (quality/review mode): experimental+Auto skips; experimental otherwise reduced ask. See the context stage, section 5.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : setup
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **context** stage. Per stages.yaml the actions are
-`read, write`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

@@ -23,7 +23,10 @@ metadata:
 
 > **`sem diff` is the primary diff tool.** When `sem` is available, always use `sem diff` first for entity-level change detection (functions, types, methods). Use `git diff` only as fallback when `sem` is absent. The entire skill follows this convention — the fallback table in [Tool Availability](#-tool-availability--fallbacks) covers every `sem` command's git equivalent.
 
-**Standalone awareness:** when inside stelow, reads scope + mode from `.stelow/*/plans/spec-tech*.md` and `stelow.json`. When standalone, auto-detects input type (plan path, directory, URL, or nothing). The `HAS_WORKFLOW_DIR` flag gates stelow-specific features; all audit criteria work in both modes.
+**Finding the input:** point the skill at a plan path, a directory, a URL, or
+nothing at all and it auto-detects. When a `.stelow/` directory exists it also
+reads the scope from `.stelow/*/plans/spec-tech*.md`. All 11 criteria run either
+way.
 
 ## Overview
 
@@ -31,7 +34,7 @@ Run a structured audit after any implementation — whether it followed the full
 `stelow` or was done ad-hoc. Every evaluation criterion runs in
 every mode; only the **source of truth** differs based on what input is available.
 
-> **Tools:** See `../stelow-workflow-orchestrator/references/cli-tools/subagents.md` for subagent patterns.
+> **Tools:** See `../../references/cli-tools/subagents.md` for subagent patterns.
 > For large outputs, use `bash` with output truncation, or `read` with offset/limit.
 
 ---
@@ -70,12 +73,12 @@ command -v sem && HAS_SEM=1 || HAS_SEM=0
 
 # Check cymbal (structural overview: entry points, hotspots)
 command -v cymbal && HAS_CYMBAL=1 || HAS_CYMBAL=0
-# Full tool ladder (orient → navigate → structural): `../stelow-workflow-orchestrator/references/cli-tools/code-map.md`
+# Full tool ladder (orient → navigate → structural): `../../references/cli-tools/code-map.md`
 
 # Check if HEAD~1 exists (new repos, first commit)
 git rev-parse HEAD~1 >/dev/null 2>&1 && HAS_PREV=1 || HAS_PREV=0
 
-# Check if .stelow/ exists
+# Check if a .stelow/ working directory exists
 [ -d ".stelow/" ] && HAS_WORKFLOW_DIR=1 || HAS_WORKFLOW_DIR=0
 ```
 
@@ -100,7 +103,7 @@ New repo or first commit. Fall back:
 - Use `git diff --staged` for staged changes
 - Show: "This is the first commit — auditing working tree and staged changes."
 
-### `.stelow/` doesn't exist
+### No `.stelow/` directory
 
 If this directory is missing:
 - In Workflow mode: show "No workflow directory found. The project may not
@@ -138,11 +141,11 @@ standalone when you say:
 | 10 | **Decision Matrix** | Close, document, follow-up, human review |
 | 11 | **Tasks Tracking** | Shape Up hill chart: planned tasks executed, discoveries noted |
 
-> All 11 criteria run in every mode. Only the **source of truth** differs.
+> All 11 criteria run every time. Only the **source of truth** differs.
 
-> **Appetite-aware depth:** All 11 criteria always run. For Lean/Core, report is
-> concise (summary + gap registry). For Complete, full recommendations + lessons.
-> Coverage is identical regardless of appetite.
+> **Depth follows declared quality:** all 11 criteria still run. A lean setting
+> gets a concise report (summary + gap registry); a complete one gets full
+> recommendations and lessons. Coverage is identical either way.
 
 ---
 
@@ -220,7 +223,7 @@ fi
 
 ### URL input
 
-Use the browser tool (see `../stelow-workflow-orchestrator/references/cli-tools/agent_browser.md`) to open the site:
+Use the browser tool (see `../../references/cli-tools/agent_browser.md`) to open the site:
 
 ```
 agent_browser: open URL → snapshot → explore flows → snapshot → compare vs spec
@@ -388,55 +391,19 @@ Should NOT activate: "run the build" (execution).
 
 ## Related Skills
 
-- **stelow**: Coordinates this skill as the `audit` stage
 - **stelow-workflow-plan-critique**: Pre-implementation critique (use before coding, complements this post-implementation audit)
 - **stelow-workflow-testing-execution**: Post-implementation testing protocol (runs before this audit)
-- **stelow-workflow-scope-executor**: Routes plan scopes to execution (feeds this audit's input)
 
 ## References
 
 | Reference | Purpose | When to consult |
 |-----------|---------|-----------------|
 | [Tool Availability & Fallbacks](#-tool-availability--fallbacks) | sem/git fallback strategy | Before any mode |
-| `../stelow-workflow-orchestrator/references/cli-tools/subagents.md` | Subagent patterns for parallel audit | Workflow mode with many scopes |
-| `../stelow-workflow-orchestrator/references/cli-tools/README.md` | Tool capability references | Any tool reference needed |
+| `../../references/cli-tools/subagents.md` | Subagent patterns for parallel audit | Workflow mode with many scopes |
+| `../../references/cli-tools/README.md` | Tool capability references | Any tool reference needed |
 | `references/cli-tools/dead-code-candidates.md` | Dead code detection via `sem graph --json` | Implementation Quality check (criteria 2) |
 
 ## Environment Adaptation
 
 If a tool is unavailable, see [Tool Availability & Fallbacks](#-tool-availability--fallbacks) above.
 For subagent and large-output patterns, see `references/cli-tools/`.
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : audit
-description    : Final audit. Verify all requirements met.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : execution
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **audit** stage. Per stages.yaml the actions are
-`read, grep`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

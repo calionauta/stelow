@@ -10,7 +10,7 @@ Delegate to a planner subagent (see `cli-tools/subagents.md`):
 - Inputs (all via `reads:`):
   - `.stelow/{YYYY-MM-DD}/{_dir}/plans/spec-product_{v}.md` (canonical product spec)
   - `.stelow/{YYYY-MM-DD}/{_dir}/interfaces/selected-interface.md` (user's chosen interaction direction from int-gate — exists by this stage; absent only if interface stage was skipped via Review Mode)
-  - `.stelow/{YYYY-MM-DD}/{_dir}/interfaces/breadboard.json` (the chosen interface as a map: places, affordances, wiring — see `../../stelow-workflow-orchestrator/references/breadboard.md`; absent only when the interface stages were skipped)
+  - `.stelow/{YYYY-MM-DD}/{_dir}/interfaces/breadboard.json` (the chosen interface as a map: places, affordances, wiring; absent only when interface exploration was skipped)
   - `.stelow/{YYYY-MM-DD}/{_dir}/architecture/selected-architecture.md` (chosen construction direction from the architecture stage — exists by this stage; absent only for legacy states predating the stage)
   - context/tech-recon.md (tech constraints from shape:12)
 - `context: "fresh"` — planner must NOT inherit orchestrator's deliberation
@@ -56,7 +56,7 @@ creates a receipt that must be cited by `spec-tech.md`; optional tools are
 never installed from a workflow.
 
 ```bash
-bash <skill-dir>/../../stelow-workflow-orchestrator/references/cli-tools/recon.sh feature-recon
+bash <skill-dir>/../../../references/cli-tools/recon.sh feature-recon
 ```
 
 ```bash
@@ -70,7 +70,7 @@ fi
 
 # Read exploration breadth from workflow config (canonical source via helper)
 # shellcheck disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../stelow-workflow-orchestrator/references/cli-tools/read-config.sh"
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../../references/cli-tools/read-config.sh"
 EXPLORATION_COUNT=$(stelow_read_exploration_count)
 
 # Read spec-product for IN scope concepts
@@ -146,9 +146,9 @@ for SCOPE_LINE in $(grep -n "^### " "$SPEC_TECH" | sed 's/:.*//'); do
   if ! tail -n +$SCOPE_LINE "$SPEC_TECH" | head -80 | grep -q "^| # .* Task "; then
     echo "VALIDATION_WARN: scope at line $SCOPE_LINE has no Tasks table (Shape Up hill chart). Consider adding one for runtime tracking."
   fi
-  # Every Tasks row needs its id in the first cell (`3.1`, `T1`): `sync-scopes`
-  # copies those cells into `declaredTasks`, and that field is the only input to
-  # the close guard. A row whose first cell is decorated (`**Total**`) declares
+  # Every Tasks row needs its id in the first cell (`3.1`, `T1`): the planning
+  # pass copies those cells into `declaredTasks`, and that field is the only
+  # input to the close guard. A row whose first cell is decorated (`**Total**`) declares
   # nothing — work nobody can claim. WARN, and name the cells.
   BAD_IDS=$(tail -n +$SCOPE_LINE "$SPEC_TECH" | head -80 | awk -F'|' '
     /^### / || /^\[SCOPE-/ { if (in_tasks) exit }
@@ -161,14 +161,14 @@ for SCOPE_LINE in $(grep -n "^### " "$SPEC_TECH" | sed 's/:.*//'); do
     END { print bad }
   ')
   if [ -n "$BAD_IDS" ]; then
-    echo "VALIDATION_WARN: scope at line $SCOPE_LINE has Tasks rows whose first cell is not an id ($BAD_IDS) — sync-scopes cannot declare them."
+    echo "VALIDATION_WARN: scope at line $SCOPE_LINE has Tasks rows whose first cell is not an id ($BAD_IDS) — they cannot be declared."
   fi
 done
 
 # Check sequencing with real lane computation (collisions + landing order).
 # TWO readers, different jobs — do not swap one for the other:
 #   a) blockedBy is the AUTHORED dependency graph, and the only thing that gates
-#      dispatch. `sync-scopes` refuses cycles and derives `wf.parallelBatch`
+#      dispatch. Planning refuses cycles and derives `parallel_batch`
 #      (one level per entry) from it — that derived array is what the executor
 #      consumes, so it is the authoritative batch answer.
 #   b) ripwire --plan-lanes adds what blockedBy cannot see: file-level
@@ -185,7 +185,7 @@ else
   echo "VALIDATION_WARN: ripwire absent — no landing order computed; blockedBy review only"
 fi
 # After persisting spec-tech, run the derivation the executor trusts:
-#   scripts/stelow sync-scopes --json   # writes wf.parallelBatch + refuses cycles
+#   derive dependency levels, refusing cycles
 
 if [ "$VALID" = false ]; then
   echo "Required scope fields missing. Regenerating with validation errors flagged..."

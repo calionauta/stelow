@@ -1,26 +1,22 @@
 # Skills
 
-38 skills, flat in `skills/`, installed into `~/.agents/skills/`: 17 that
-run the workflow (`stelow-workflow-*`, the machinery) + 21 consulted as
-knowledge while doing it (`stelow-product-*`, reference only — none
-executes a stage). Every skill is self-contained and invokable standalone,
-independent of the orchestrator.
+34 skills, flat in `skills/`, installed into `~/.agents/skills/`: 13 methods
+for doing a piece of work (`stelow-workflow-*`) + 21 consulted as knowledge
+while doing it (`stelow-product-*`). Every skill is self-contained, usable on
+its own, and reaches nothing else at runtime. There is no orchestrator to be
+independent of.
 
-## Workflow (17)
+## Workflow (13)
 
 | Skill | Purpose |
 |---|---|
-| `stelow-workflow-orchestrator` | Coordinates the 18-stage pipeline |
-| `stelow-workflow-entry` | Entry point: classifies intent, scaffolds state, picks the first stage |
-| `stelow-workflow-router` | Reads state, validates hand-offs, advances stages |
 | `stelow-workflow-shape-up` | Shape Up planning + breadth-gated codebase recon (Tech Preview) |
 | `stelow-workflow-plan-critique` | Adversarial plan review (gaps, risks, assumptions, feasibility) |
-| `stelow-workflow-interface-alternatives` | 1–5 interaction directions by exploration breadth + hybrid |
+| `stelow-workflow-interface-alternatives` | Interaction directions to compare, plus an optional hybrid |
 | `stelow-workflow-interface-contrast` | Reaction-first contrast with a recorded disposition |
-| `stelow-workflow-architecture-alternatives` | 2–5 construction directions by exploration breadth + hybrid |
+| `stelow-workflow-architecture-alternatives` | Construction directions to compare, plus an optional hybrid |
 | `stelow-workflow-architecture-contrast` | Invariants-first contrast with a recorded disposition |
 | `stelow-workflow-tech-planning` | Typed scope generation + Alignment Check |
-| `stelow-workflow-scope-executor` | Acceptance-contract scope execution with self-correction |
 | `stelow-workflow-execution-critique` | Post-execution audit (FIXED / DOCUMENTED / ESCALATED gaps) |
 | `stelow-workflow-codebase-critique` | Structural codebase review |
 | `stelow-workflow-ux-critique` | UX/UI audit (a11y, heuristics, AI slop) |
@@ -30,7 +26,7 @@ independent of the orchestrator.
 
 ## Product (21)
 
-Nine are **domain libraries**, detected from your language at the context stage (eight carry explicit signal rows; paywall is consulted without one); twelve are **method playbooks** used across the context, triage, and scope stages.
+Nine are **domain libraries** (eight carry explicit signal rows; paywall is consulted without one); twelve are **method playbooks**.
 
 | Skill | Kind | Strategy |
 |---|---|---|
@@ -43,7 +39,7 @@ Nine are **domain libraries**, detected from your language at the context stage 
 | `stelow-product-health` | domain | Product health metrics (signals in tension) |
 | `stelow-product-marketplace-playbook` | domain | Marketplace dynamics |
 | `stelow-product-business-models` | domain | Business model options |
-| `stelow-product-discovery` | method | Short-cycle method router: 8 stages → owning skill/reference |
+| `stelow-product-discovery` | method | Short-cycle method index: 8 discovery steps → owning skill/reference |
 | `stelow-product-audience-market` | method | Stages 1-2: find the audience, define the market |
 | `stelow-product-launch-validation` | method | Stage 5: assess commitment before building |
 | `stelow-product-solutions` | method | the 9 components of a desirable solution, impact/risk matrix |

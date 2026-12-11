@@ -282,7 +282,7 @@ open     : <what is Hypothesis or Open>
 ## Interaction
 
 When the user must choose between options, use the portable ask contract
-(`../stelow-workflow-orchestrator/references/cli-tools/ask.md` — host-native
+(`../../references/cli-tools/ask.md` — host-native
 question tool, else `stelow ask`, else enumerated text). Options carry a short
 `label` and a `description`. Include an "you choose" option in the user's
 language.
@@ -295,7 +295,7 @@ the language the user writes in.
 Research may surface candidate language, contexts, competitors and alternatives.
 It never establishes that a job exists, that people struggle, or how many do.
 Use the shared web-research contract
-(`../stelow-workflow-orchestrator/references/cli-tools/web-research.md`).
+(`../../references/cli-tools/web-research.md`).
 Research-led items are `Research-derived` or `Hypothesis — bet`, never
 `Input-derived`.
 
@@ -376,37 +376,3 @@ why. *Synthetic — not evidence.*
   Rewrite it; do not keep it and hope.
 - **Two thinking styles would merge.** Merge them and say so. Fewer distinct
   styles is a finding, not a gap.
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : context
-description    : Strategic context. Market analysis, JTBD, domain detection. Gated by `context:5` (quality/review mode): experimental+Auto skips; experimental otherwise reduced ask. See the context stage, section 5.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : setup
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **context** stage. Per stages.yaml the actions are
-`read, write`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

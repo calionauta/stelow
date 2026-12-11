@@ -7,13 +7,13 @@
 > Production quality + wide exploration only.
 >
 > Shipped in v0.65.0-alpha (PR #16): `blockedBy` cycle refusal at ingest
-> (`sync-scopes`), cymbal transitive-disjointness check before parallel
+> (dependency levels), cymbal transitive-disjointness check before parallel
 > dispatch, parent-owned test-gated merge, pre-change regression baseline,
 > and the measurement mirror (`started_at/finished_at/duration_s/baseline`
 > + host-reported `cost`).
-> Shipped later: `sync-scopes` derives `wf.parallelBatch` — the dependency
-> levels a host may dispatch from — so G2's "≥3 DAG-independent scopes" is a
-> computed fact instead of a hand-read one. Plan-time validation also states
+> Shipped later: the plan derives `parallel_batch` — the dependency levels a
+> host may dispatch from — so G2's "≥3 DAG-independent scopes" is a computed
+> fact instead of a hand-read one. Plan-time validation also states
 > its levels and runs `ripwire --plan-lanes` correctly (it previously called
 > ripwire with no directory, so the check silently never ran).
 > **Updated 2026-11-30 after verifying the primary sources:** G4 is no longer
@@ -59,8 +59,8 @@ merging (out of scope, per `scope-execution-strategy.md`).
   overhead dominates short critical paths.
 - **G2 — Batch size.** ≥3 scopes at the same dependency level. With 1–2
   independent scopes the sequential path wins on overhead alone. The level
-  comes from `wf.parallelBatch` (`sync-scopes`), never from reading the plan
-  by hand.
+  comes from `parallel_batch` in the plan, never from reading the plan by
+  hand.
 - **G3 — Verified disjointness.** Transitive-closure disjointness over
   `target_files`, computed via cymbal `refs` + `impact` (code, tests,
   fixtures, config) — **not** `target_files` set intersection, which is
@@ -92,9 +92,9 @@ merging (out of scope, per `scope-execution-strategy.md`).
   coupling evidence exists (god files, dynamic imports, reflection),
   sequential stands unless the human explicitly overrides (recorded).
 
-This also resolves an internal tension: `scope-executor` invocation guidance
-calls "sequential when parallel is safe" *weak* execution, while the strategy
-doc defaults to sequential. Under this RFC, **"safe" := G1–G7 pass**.
+This also resolves an internal tension: skill guidance called "sequential when
+parallel is safe" *weak* execution, while the strategy doc defaults to
+sequential. Under this RFC, **"safe" := G1–G7 pass**.
 
 ## 3. Recovery (ownership is doctrine, mechanics are host work)
 
@@ -137,12 +137,12 @@ own substrate mechanics that differ per harness; the CLI is the seam.
 
 | Piece | Lives in | Why |
 |---|---|---|
-| G1–G7 eligibility, "safe" definition | Core (`stages/execution.md`, scope-executor SKILL) | Methodology read by the LLM; a host fork would silently change behavior |
-| Scope-contract extension (isolation requirement, worktree binding, merge owner) | Core (`stelow.json` / scope-contract schema) | Portable state; hosts read, never redefine |
-| Metrics schema M1–M5 + abort criteria | Core (`stelow.json`) | Cross-host comparison must share units |
+| G1–G7 eligibility, "safe" definition | Skill (`stelow-workflow-testing-execution`) | Methodology read by the LLM; a host fork would silently change behavior |
+| Scope-contract extension (isolation requirement, worktree binding, merge owner) | Skill (`scope-contract.json`) | Portable artifact; hosts read, never redefine |
+| Metrics schema M1–M5 + abort criteria | Skill (record conventions) | Cross-host comparison must share units |
 | Recovery doctrine R1–R5 | Core | Ownership semantics are methodology, not tooling |
-| `lock acquire/release/check` | CLI (`scripts/stelow`) — exists | Already the portable prevention primitive |
-| `status` / `sync-scopes`: in-flight + worktree fields | CLI (small extension) | State mechanics, host-agnostic |
+| `lock acquire/release/check` | Host | Hosts already own their lock primitives |
+| in-flight + worktree fields for running scopes | Host | State mechanics, host-agnostic |
 | Worktree provisioning, per-scope workers, merge execution | Host | Threads, FS layout, and git substrate differ per harness (bb child threads, CLI subagents, …) |
 | Attention cap G6 enforcement point | Host (cap value set by core doctrine) | Inbox/review surface is host-owned; the number is methodology |
 | Token/cost readouts for M2 | Host | Provider usage data lives in the host |
@@ -151,8 +151,8 @@ own substrate mechanics that differ per harness; the CLI is the seam.
 Concretely for `bb-plugin-stelow`: child threads per scope, worktree per
 scope, parent-thread merge with `verify`, inbox cap on concurrent completions,
 token rows feeding M2, automation-rule style scheduling for the reconcile
-sweep. None of this changes `stelow.json` semantics — the board reads the
-same state the CLI writes.
+sweep. None of this changes the artifact semantics — the board reads the same
+files the skills write.
 
 ## 6. Open questions
 
@@ -173,4 +173,4 @@ same state the CLI writes.
 - Multi-Agent Teams Hold Experts Back (Pappu et al., 2026) — https://arxiv.org/abs/2602.01011
 - Building a C compiler with a team of parallel Claudes (Anthropic, Feb 2026) — https://www.anthropic.com/engineering/building-c-compiler
 - stelow `docs/scope-execution-strategy.md` (3-layer pipeline; worktree rejection rationale this RFC partially reopens — experimentally, not by default)
-- stelow `skills/stelow-workflow-orchestrator/references/cli-tools/file-locking.md` (lock protocol, "Why not worktree?")
+- stelow `docs/scope-execution-strategy.md` (lock protocol, "Why not worktree?")

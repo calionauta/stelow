@@ -7,13 +7,13 @@
  *     --out   .stelow/{date}/{dir}/interfaces/breadboard.html
  *
  * The map is the source of truth; this produces a VIEW of it. It never
- * blocks the workflow: the JSON is written and valid before this runs, and
- * every downstream stage reads the JSON, not the HTML.
+ * blocks the work: the JSON is written and valid before this runs, and
+ * anything reading the map reads the JSON, not the HTML.
  *
  * This script renders. It does not decide whether the map is valid — the rules
- * live in `scripts/stelow check breadboard`, the one artifact every execution
- * environment has, and the same verdict `advance` enforces at the transition.
- * A view and the gate must never disagree about whether a map is valid.
+ * live in `scripts/check-breadboard.py`, and this script reads that same
+ * verdict rather than growing a second checker. A view and its checker must
+ * never disagree about whether a map is valid.
  *
  * What the verdict means here:
  *
@@ -65,7 +65,7 @@ Exit codes:
   1  the map has errors, so no view was written
   2  usage error
 
-Validate the map with:  stelow check breadboard <map.json> [--strict]
+Validate the map with:  python3 scripts/check-breadboard.py <map.json> [--strict]
 `;
 
 /**
@@ -612,19 +612,15 @@ export function assertRenderable(map, path) {
 }
 
 /**
- * Ask the portable helper for the map's verdict.
+ * Ask the breadboard checker for the map's verdict.
  *
- * `scripts/stelow check breadboard` is the single implementation: the helper
- * is installed wherever a workflow runs, the `advance` guard calls it, and
- * this script reads the same answer. Two checkers would eventually disagree.
+ * `scripts/check-breadboard.py` is the single implementation: this script
+ * reads its answer instead of growing a second set of rules. Two checkers
+ * would eventually disagree.
  */
 function readVerdict(inputPath) {
-  const helper = join(MODULE_DIR, "stelow");
-  // `bash "$SELF"`, not "$SELF": hosts sync the helper as a 0644 file and run
-  // it with `bash` (server/runtime/helper-script.ts). Executing it directly
-  // fails on every host with "Permission denied", which turned a documented
-  // degradation into a hard failure.
-  const result = spawnSync("bash", [helper, "check", "breadboard", inputPath, "--json"], { encoding: "utf8" });
+  const helper = join(MODULE_DIR, "check-breadboard.py");
+  const result = spawnSync("python3", [helper, inputPath, "--json"], { encoding: "utf8" });
   if (result.error) throw new Error(`cannot run the checker at ${helper}: ${result.error.message}`);
   const stdout = (result.stdout ?? "").trim();
   if (!stdout) {

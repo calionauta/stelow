@@ -1,51 +1,52 @@
 # Overview
 
-Stelow brings product methodology to AI coding agents. Instead of open-ended
-feature lists, you shape proposals with clear scope boundaries, validate them
-through adversarial critique, and generate typed technical scopes ready for
-autonomous execution.
+Stelow brings product methodology to AI coding agents — as a **library of
+skills**, not as a process that runs you.
+
+There are two separable things here, and either works without the other:
+
+1. **34 skills.** Each one is a method you can point an agent at, on its own,
+   for one piece of work: shape a proposal, criticise a plan, compare
+   architectural directions, execute a scope, audit what shipped. Nothing
+   chains them. Nothing triggers them automatically. You choose one, use it,
+   put it down.
+2. **`docs/workflow-reference.md`,** a host-agnostic statement of what must be
+   true before non-trivial work can be called done. `install.sh` copies it to
+   `~/.agents/workflow.md`. It names no phases and runs nothing.
 
 > **Pre-1.0 status:** Stelow is under active product and market validation.
-> Its public release line is `0.x`; APIs, workflow contracts, and skills may
-> change incompatibly before a stable `1.0.0`.
+> Its public release line is `0.x`; the skills and their contracts may change
+> incompatibly before a stable `1.0.0`.
 
-## Three ways to run it
+## Using a skill
 
-| Path | What you get | Start here |
-|---|---|---|
-| **A — bb + plugin** (recommended) | Visual board, quiet inbox, blocking questions, agent presets, `bb stelow` worker CLI | [getting-started.md](getting-started.md) (Path A), [plugin/install-bb.md](plugin/install-bb.md) |
-| **B — skills-only** | The same 38 skills + `scripts/stelow` CLI on any Agent Skills-compatible host | [getting-started.md](getting-started.md) (Path B) |
-| **C — Multica board** | Three workflows on a real tracker: the build chain per repository, plus shared explore and research lanes | [host-multica.md](host-multica.md), [getting-started.md](getting-started.md) (Path C) |
+Skills install flat into `~/.agents/skills/` and are plain Markdown. There is
+no entry command and no status to check:
 
-All three run the identical workflow. The plugin and the tracker are layers; neither
-replaces the workflow state (`stelow.json`, `.stelow/`, `state.md` remain the
-source of truth). What the plugin adds is listed in
-[plugin/what-plugin-adds.md](plugin/what-plugin-adds.md); what a tracker forced is
-in [host-multica.md](host-multica.md).
+```text
+Read ~/.agents/skills/stelow-workflow-shape-up/SKILL.md and shape this idea.
+```
 
-## How it works, in five lines
+Swap the skill name for the one that fits what you are doing:
 
-1. **Shape** the idea into a proposal with IN/OUT scope boundaries and an
-   run knobs (quality, exploration).
-2. **Critique** it adversarially and pass the review gates you asked for
-   (product spec, interface, tech plan, code diff).
-3. **Scope** it into typed delivery units (feature, spike, optimize, test-*)
-   with dependencies sequenced.
-4. **Execute** each scope against an acceptance contract, then verify and
-   audit the result. Escalated gaps become new scopes until none remain.
-5. Every approval is a portable receipt (`.stelow/approvals/`); every finish
-   leaves an `audit-trail.md` receipt hashed against the exact repository
-   tree that was verified.
+| You are about to… | Reach for |
+|---|---|
+| decide what to build and what not to | `stelow-workflow-shape-up` |
+| find the gaps in a product plan | `stelow-workflow-plan-critique` |
+| compare architectural directions | `stelow-workflow-architecture-alternatives` |
+| turn a decision into typed delivery scopes | `stelow-workflow-tech-planning` |
+| execute work against acceptance criteria | `stelow-workflow-testing-execution` |
+| audit what shipped | `stelow-workflow-execution-critique` |
+| understand audience, offer, or business model | any `stelow-product-*` |
 
-The full pipeline is 18 stages (`triage` → … → `audit`); lighter review modes
-skip gates without changing the shape. Details: [architecture.md](../architecture.md)
-and the workflow pages.
+`docs/skills.md` lists all 34 with what each is for.
 
 ## What Stelow does not do
 
-- No scheduler of its own — each host drives invocations from its native
-  event surface (the bb plugin is the reference implementation).
-- No TUI in this repo — workflow status is `/sw-status`; visual overlays are
-  host-owned.
-- No extension code, no compiled plugin, no per-host adapter here — just
-  skills plus the `scripts/stelow` shell helper (bash + python3).
+- **No orchestrator.** No stage machine, no state file to advance, no
+  `status`/`next`/`advance` commands, no mode detection. If you want an order,
+  you pick the order.
+- **No scheduler of its own.** Run a skill when you want it.
+- **No TUI in this repo.** Visual overlays are host-owned.
+- **No extension code, no compiled plugin, no per-host adapter** — just
+  Markdown skills plus the portable obligations file.

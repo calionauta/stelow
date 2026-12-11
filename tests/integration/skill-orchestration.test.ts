@@ -25,7 +25,7 @@ function createWorkflowDir(baseDir: string, name: string, dirHash: string) {
   mkdirSync(join(workflowDir, 'plans/scopes'), { recursive: true });
   mkdirSync(join(workflowDir, 'critiques'), { recursive: true });
   mkdirSync(join(workflowDir, 'approvals'), { recursive: true });
-  // Workflow state lives in stelow.json; workflow dir holds artifacts only
+  // The workflow dir holds every artifact; a host may keep an index beside it
   void name; void dirHash;
   return workflowDir;
 }
@@ -162,7 +162,7 @@ approved: false
   });
 
   describe('Interface Alternatives (stelow-workflow-interface-alternatives)', () => {
-    it('should create interfaces.md with appetite-scaled proposals', () => {
+    it('should create interfaces.md with quality-scaled proposals', () => {
       const interfacesContent = `# Interface Proposals v1
 
 ---
@@ -366,10 +366,10 @@ Test
     });
 
 it('should validate workflow status after gate', () => {
-      // v0.53.0: approved status lives in stelow.json (canonical source).
-      // This test verifies the round-trip contract: read stelow.json,
-      // mark approved, write back, verify persistence.
-      const trackingPath = join(tempDir, WORKFLOW_DIR, 'stelow.json');
+      // The host keeps an index beside the artifacts. This test verifies the
+      // round-trip contract: read the index, mark approved, write back, verify
+      // persistence.
+      const trackingPath = join(tempDir, WORKFLOW_DIR, 'index.json');
       const now = new Date().toISOString();
       writeFileSync(trackingPath, JSON.stringify({
         $schema: '', version: '1.0',
@@ -377,10 +377,10 @@ it('should validate workflow status after gate', () => {
         workflows: [{
           name: 'test-wf', description: '',
           status: 'in-progress', currentPhase: 2, phases: [],
-          stage: { current_stage: 'setup', previous_stage: null, transitioned_at: now, history: [] },
+          progress: { active_skill: 'shape-up', previous_skill: null, updated_at: now, history: [] },
           created: now, updated: now, dirHash: 'sw-test-skill-001',
           detectedCLI: 'generic', intent: 'unknown',
-          config: { appetite: undefined, review_mode: undefined, domains_detected: [] },
+          config: { quality: undefined, domains_detected: [] },
         }],
       }, null, 2));
 

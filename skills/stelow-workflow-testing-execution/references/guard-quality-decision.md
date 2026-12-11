@@ -72,9 +72,9 @@ and a wrong guard on correct code look identical to the probe.
 
 ## Modes and kill-switch
 
-`STELOW_GUARD_JUDGE` env > `Workflow.config.guard_judge` > quality default
-(production strict, experimental advisory). Read via `stelow_read_guard_judge`
-(`references/cli-tools/read-config.sh`) or `stelow config get guard_judge`.
+`STELOW_GUARD_JUDGE` env > the spec's `quality` field > the default
+(production strict, experimental advisory). Read the setting with
+`stelow_read_quality` from `references/cli-tools/read-config.sh`.
 
 ## Shadow-log (from day one, no calibration step)
 
@@ -91,11 +91,11 @@ Trailing window of the last 30 **co-reviewed** guards
 routed to humans by design, the latter undecided). Overturns count **both
 directions**: blocked guard the human approves AND passed guard the human
 reworks — otherwise the metric is blind to false-pass, the dangerous
-direction. Rate above 0.1 trips: `stelow guard-judge check` exits 1 naming
-rate and window; `--apply` persists the strict→advisory downgrade (logged,
-human re-arms). Evaluate with `stelow guard-judge status [--json]`.
-Pure counting logic lives in `types/stages.ts` (`guardOverturnStats`) so
-tests import production code.
+direction. A rate above 0.1 trips: the check exits non-zero naming the rate
+and window; applying the change persists the strict→advisory downgrade
+(logged, human re-arms). Report status as JSON when the host can aggregate it.
+Keep the counting logic in one importable place so tests exercise the same code
+the report uses.
 
 ## Calibration ledger
 

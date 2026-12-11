@@ -2,7 +2,7 @@
 name: stelow-workflow-tech-planning
 description: >
   [stelow] Technical planning and scope sequencing skill. Generates typed scopes
-  (feature/optimization/spike + test-*), sequences them, and creates goals (see `../stelow-workflow-orchestrator/references/cli-tools/goals.md`).
+  (feature/optimization/spike + test-*), sequences them, and creates goals (see `../../references/cli-tools/goals.md`).
   For software products, also generates testing-strategy.md via stelow-workflow-testing-ai-code.
   Part of stelow but can be used standalone.
 metadata:
@@ -21,7 +21,7 @@ metadata:
 
 # Tech Planning Sequencing
 
-> **Tools:** See `../stelow-workflow-orchestrator/references/cli-tools/subagents.md` for subagent patterns, `../stelow-workflow-orchestrator/references/cli-tools/goals.md` for goal commands.
+> **Tools:** See `../../references/cli-tools/subagents.md` for subagent patterns, `../../references/cli-tools/goals.md` for goal commands.
 
 This skill executes the Tech Planning phase.
 
@@ -70,26 +70,25 @@ Read the `references/` files to guide the process:
 
 | Layer | Owned by | Lifetime | Purpose |
 |---|---|---|---|
-| **Scope** | `stelow-workflow-tech-planning` (this skill) | Workflow lifetime (stelow.json) | Atomic delivery unit. Scope ceiling: 9 maximum, discovered by mapping (never a target). Cannot be created during execution — must be planned. |
-| **Task** | `stelow-workflow-scope-executor` Step 3e-ter (runtime) | Scope lifetime (`wf.scopes[i].tasks`) | Sub-item checklist inside a scope. Claims the rows `declaredTasks` carries; can be added during execution as `source: 'discovered'`. |
+| **Scope** | `stelow-workflow-tech-planning` (this skill) | The delivery effort | Atomic delivery unit. Scope ceiling: 9 maximum, discovered by mapping (never a target). Cannot be created during execution — must be planned. |
+| **Task** | whoever executes the scope | Scope lifetime | Sub-item checklist inside a scope. Starts as the declared rows and grows with what execution actually discovers. |
 
 **At planning time (this skill):**
 
 - The scope body in `spec-tech_{v}.md` contains a Tasks table — the initial hill-chart breakdown per scope. This table is the **input** to runtime tracking.
-- You do NOT add a `tasks: []` field to `wf.scopes[i]` at planning time. `stelow sync-scopes` copies the table into `wf.scopes[i].declaredTasks` (ids and names, statusless), and the executor claims rows from there.
+- The table is the plan; it is not a runtime checklist. Whoever executes the scope turns each row into a claimable task, ids and names only, no statuses at planning time.
 
-**At execution time (scope-executor Step 3e-ter):**
+**At execution time:**
 
-- Scope start: claim the declared rows (`declaredTasks`) with `stelow scope seed-tasks` as `source: 'planned', status: 'pending'`. A declared row nobody claims blocks `stelow scope done` until the worker claims it or drops or adapts it in the plan with the reason recorded.
+- Scope start: claim every declared row as `source: 'planned', status: 'pending'`. A declared row nobody claims blocks closing the scope until the worker claims it, drops it, or adapts the plan with the reason recorded.
 - During execution: when the child LLM discovers new work (test flake, missing index, refactor needed for an AC), append a task with `source: 'discovered', note: <trigger>`.
-- At scope close: the final `tasks[]` snapshot is the executable proof of what actually happened. `discovered_tasks_count` aggregates the count.
+- At scope close: the final task list is the executable proof of what actually happened. Keep the count of discovered tasks with it.
 
 **Why this split:** scopes are committed up front (Shape Up's "you can change the hill chart but not the scope shape"). Tasks emerge from reality — they're the visible, low-cost-by-design artifacts of "what we learned by building".
 
 **Rule:** if a discovered task grows large enough to be its own delivery unit, **escalate it as a new scope**. Do not bloat the current scope. The hill chart's job is to make scope size honest, not to encourage scope creep in disguise.
 
 **See also:**
-- `../stelow-workflow-scope-executor/SKILL.md#3e-ter` — task seeding, append, mark-done.
 - `references/scopes-and-sequencing.md#Scope Detail Template` — the markdown table format.
 
 ## Process
@@ -143,7 +142,7 @@ Parallel queries:
 ```
 
 Consolidate into a recommendation with alternatives. Use `ask_user_question`
-(see `../stelow-workflow-orchestrator/references/cli-tools/ask.md`) to present:
+(see `../../references/cli-tools/ask.md`) to present:
 
 > **Recommendation:** {chosen stack} (Recommended)
 > **Alternatives:** {alt1} | {alt2}
@@ -176,7 +175,7 @@ Full generation flow, brownfield detection, validation guards and formatting:
 
 ### planning:15 — Bidirectional Alignment Check (mode-gated)
 
-Compare tech plan against product spec; resolve misalignment per `review_mode`
+Compare tech plan against product spec; resolve misalignment per the alignment check
 (auto-update vs ask). Full check flow: `references/alignment-check.md`.
 
 ### planning:20 — AI-Aware Testing Strategy (Software Only)
@@ -185,7 +184,7 @@ Compare tech plan against product spec; resolve misalignment per `review_mode`
 
 1. **Generate testing-strategy.md via subagent:**
 
-   Delegate to a testing-strategy subagent (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`):
+   Delegate to a testing-strategy subagent (see `../../references/cli-tools/subagents.md`):
    - Agent: `stelow-workflow-testing-ai-code` or equivalent
    - Input: spec-product.md frontmatter with `product_type: software`
    - Output: `.stelow/{YYYY-MM-DD}/{_dir}/plans/testing-strategy.md`
@@ -228,7 +227,7 @@ visual_review filePath=.stelow/{YYYY-MM-DD}/{_dir}/plans/spec-tech_v{N}.md
 visual_review annotate .stelow/{YYYY-MM-DD}/{_dir}/plans/spec-tech_v{N}.md --gate --json
 ```
 
-See `../stelow-workflow-orchestrator/references/cli-tools/visual_review.md` for command format, after-approval workflow, and frozen file rules.
+See `../../references/cli-tools/visual_review.md` for command format, after-approval workflow, and frozen file rules.
 
 | Scenario | Action |
 |---------|--------|
@@ -242,30 +241,30 @@ See `../stelow-workflow-orchestrator/references/cli-tools/visual_review.md` for 
 
 **If user requests changes:**
 1. Adjust the tech plan
-2. Re-submit via the visual review gate command (see `../stelow-workflow-orchestrator/references/cli-tools/visual_review.md`)
+2. Re-submit via the visual review gate command (see `../../references/cli-tools/visual_review.md`)
 3. Repeat until approved
 
 ### planning:40 — Goal Generation
 
 After tech plan approval, convert each scope into a **goal**
-using the goals tool (see `../stelow-workflow-orchestrator/references/cli-tools/goals.md`). Goals are mandatory —
+using the goals tool (see `../../references/cli-tools/goals.md`). Goals are mandatory —
 never use simple todo lists as a substitute; goals carry DoD, ACs, dependencies,
 verification commands, and evidence types that todo items cannot express.
 
 **For each feature/test scope in the approved spec-tech.md:**
 
-Create a goal using the goals tool (see `../stelow-workflow-orchestrator/references/cli-tools/goals.md`).
+Create a goal using the goals tool (see `../../references/cli-tools/goals.md`).
 The goals reference documents acceptance patterns, evidence types, verify commands,
 and CLI fallbacks.
 
 **Optimization scopes with metrics:**
 These become optimization goals using the goals tool
-(see `../stelow-workflow-orchestrator/references/cli-tools/goals.md` → Optimization Goals section).
+(see `../../references/cli-tools/goals.md` → Optimization Goals section).
 
 **Rules:**
 - Scopes with dependencies: create goal AFTER the dependency is complete
-- Use the goal pause command (see `../stelow-workflow-orchestrator/references/cli-tools/goals.md`) if a scope gets blocked
-- Use the goal tweak command (see `../stelow-workflow-orchestrator/references/cli-tools/goals.md`) for scope adjustments during execution
+- Use the goal pause command (see `../../references/cli-tools/goals.md`) if a scope gets blocked
+- Use the goal tweak command (see `../../references/cli-tools/goals.md`) for scope adjustments during execution
 - ⚠️ **Never substitute todo items for goals** — goals carry structured DoDs, ACs, and dependency tracking
 
 ## Output
@@ -302,23 +301,16 @@ criteria:
 
 **Before implementing ANY scope, route through the scope executor.**
 The scope executor determines the correct tool and execution mode for each scope type.
-Do NOT start implementing scopes directly — always go through scope executor first.
-
-**planning:50.10 — Load the scope executor skill**
-```text
-Read the stelow-workflow-scope-executor skill for routing rules.
-```
+Do NOT start implementing scopes directly — route each one first.
 
 **planning:50.20 — Route each scope by type**
 
 | Scope type | Route to |
 |------------|----------|
-| `feature` | worker + iteration loop (see scope-executor Step 3 — implement → verify → review → quality, repeat) |
-| `optimization` | subagent + acceptance with benchmark verify (see `../stelow-workflow-orchestrator/references/cli-tools/goals.md` → Optimization Goals) |
-| `spike` | scout + researcher (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`) |
-| `test-*` | subagent + acceptance (see `../stelow-workflow-orchestrator/references/cli-tools/goals.md`) with testing gates |
-
-See `../stelow-workflow-orchestrator/stages/execution.md` for full execution flow.
+| `feature` | worker + iteration loop (implement → verify → review → quality, repeat) |
+| `optimization` | subagent + acceptance with benchmark verify (see `../../references/cli-tools/goals.md` → Optimization Goals) |
+| `spike` | scout + researcher (see `../../references/cli-tools/subagents.md`) |
+| `test-*` | subagent + acceptance (see `../../references/cli-tools/goals.md`) with testing gates |
 
 ### ⚠️ DoD Verification — Mandatory Before Completion
 
@@ -397,37 +389,3 @@ software, service, or hybrid so the AI-Aware Testing Strategy can activate corre
 
 If a tool is unavailable, check:
 `references/cli-tools/`
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : planning
-description    : Tech planning. Typed scopes + sequencing.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : architecture
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **planning** stage. Per stages.yaml the actions are
-`read, write`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

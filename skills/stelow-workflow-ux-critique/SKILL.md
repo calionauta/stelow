@@ -29,7 +29,7 @@ metadata:
 > **Inputs:** URL (live site), directory (source code), or screenshot (image).
 > **Output:** Classified report with gaps (🚨/🤔/🔎) + actionable recommendations.
 
-> **Tools:** See `../stelow-workflow-orchestrator/references/cli-tools/agent_browser.md` and `../stelow-workflow-orchestrator/references/cli-tools/subagents.md` for tool patterns, and `../stelow-workflow-orchestrator/references/cli-tools/ui-design-research.md` for reference exemplars. The browser is the only source of rendered evidence about the build under review; a design-reference MCP is an archive of other sites and cannot supply it.
+> **Tools:** See `../../references/cli-tools/agent_browser.md` and `../../references/cli-tools/subagents.md` for tool patterns, and `../../references/cli-tools/ui-design-research.md` for reference exemplars. The browser is the only source of rendered evidence about the build under review; a design-reference MCP is an archive of other sites and cannot supply it.
 
 ## Overview
 
@@ -53,7 +53,7 @@ and if quality warrants a full audit.
 # Read quality from stelow context or env var; default production (via canonical helper).
 WF_DIR="$(ls -td .stelow/*/*/ 2>/dev/null | head -1)"
 # shellcheck disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../stelow-workflow-orchestrator/references/cli-tools/read-config.sh"
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../references/cli-tools/read-config.sh"
 QUALITY="${QUALITY:-$(stelow_read_quality)}"
 # Check if any visual files changed (entity evidence first, churn count fallback)
 UI_FILES=$(sem diff --format json HEAD~1 2>/dev/null | python3 -c "import sys,json; print(sum(1 for e in json.load(sys.stdin).get('entities', []) if str(e.get('file','')).endswith(('.templ','.html','.tsx','.jsx','.css'))))" 2>/dev/null || git diff --name-only HEAD~1 2>/dev/null | grep -cE '\.(templ|html|tsx|jsx|css)$' || echo "0")
@@ -73,8 +73,8 @@ Read this file and jump to the relevant mode.
 ### Via stelow-workflow-testing-execution (Phase 3)
 The testing-execution orchestrator loads this skill automatically when `Has visual UI? → YES`.
 
-### Via stelow (Stage Verification)
-The `ui-quality` stage in `../stelow-workflow-orchestrator/stages/verification.md` delegates to this skill.
+### Via verification of a build
+When a change touches the interface, verify the UI before calling the change done.
 
 ---
 
@@ -111,13 +111,13 @@ Audita um site ao vivo abrindo no browser e avaliando a UX completa.
 
 ### 2. Open and explore
 
-Use the browser tool (see `../stelow-workflow-orchestrator/references/cli-tools/agent_browser.md`) to open the URL and explore main flows (login, primary action, empty state, error state, destructive confirmation, forms).
+Use the browser tool (see `../../references/cli-tools/agent_browser.md`) to open the URL and explore main flows (login, primary action, empty state, error state, destructive confirmation, forms).
 
-When the browser tier is unavailable, nothing replaces it. The design-reference MCP is an **archive of other people's shipped sites**, not a page inspector: it cannot render, capture, or measure the interface under review. It is still worth reading for exemplars when judging Design Quality or Aesthetics, but it is not evidence about this build. So with no browser, mark the rendered dimensions — actual contrast, hover/focus states, interaction and animation behaviour — **unverified** rather than inferring them from the source or from a reference site. See `../stelow-workflow-orchestrator/references/cli-tools/ui-design-research.md`.
+When the browser tier is unavailable, nothing replaces it. The design-reference MCP is an **archive of other people's shipped sites**, not a page inspector: it cannot render, capture, or measure the interface under review. It is still worth reading for exemplars when judging Design Quality or Aesthetics, but it is not evidence about this build. So with no browser, mark the rendered dimensions — actual contrast, hover/focus states, interaction and animation behaviour — **unverified** rather than inferring them from the source or from a reference site. See `../../references/cli-tools/ui-design-research.md`.
 
 ### 3. Run audit via subagent
 
-Use the subagents tool (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`) to audit the live site:
+Use the subagents tool (see `../../references/cli-tools/subagents.md`) to audit the live site:
 
 ```
 Agent: reviewer
@@ -164,7 +164,7 @@ cymbal outline -s --names --no-federate --json {INPUT_PATH} 2>/dev/null || \
 
 ### 3. Run audit via subagent
 
-Use the subagents tool (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`) to audit the codebase:
+Use the subagents tool (see `../../references/cli-tools/subagents.md`) to audit the codebase:
 
 ```
 Agent: reviewer
@@ -202,7 +202,7 @@ Audits a screenshot image for quick visual analysis (~60% coverage).
 
 ### 2. Analyze screenshot
 
-Read the image file for visual analysis. Use o subagents tool (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`) to audit:
+Read the image file for visual analysis. Use o subagents tool (see `../../references/cli-tools/subagents.md`) to audit:
 
 ```
 Agent: reviewer
@@ -292,15 +292,14 @@ Phase 3: UI/UX Quality
        └── AI Slop Detection
 ```
 
-### stelow (Stage Verification)
+### Verification of a build
 
-The `ui-quality` stage in `../stelow-workflow-orchestrator/stages/verification.md` delegates to this skill on tiers
-Quick (codebase mode) and Full (live site mode).
+Verify the interface before calling the change done — Quick for a codebase review,
+Full when a live site is available.
 
-### stelow-workflow-scope-executor
+### When building a visual change
 
-When a visual scope is executed, the executor delegates UX verification to
-this skill.
+A visual change is not done until its interface has been verified.
 
 ---
 
@@ -309,38 +308,4 @@ this skill.
 If agent_browser is not available (e.g. other CLIs), use Codebase mode
 (~80% coverage) and note in the report what could not be verified.
 
-See `../stelow-workflow-orchestrator/references/cli-tools/agent_browser.md` for availability details.
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : int-gate
-description    : Interface gate. Visual review of all interface proposals. Use `visual_review` tool (not bash).
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : approval-required (visual_review)
-rework-on      : interface
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **int-gate** stage. Per stages.yaml the actions are
-`read`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-
+See `../../references/cli-tools/agent_browser.md` for availability details.

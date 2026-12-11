@@ -27,7 +27,7 @@ metadata:
 > **Input:** Source code directory.
 > **Output:** Classified gap report (🚨/🤔/🔎) with recommendations.
 
-> **Tools:** See `../stelow-workflow-orchestrator/references/cli-tools/subagents.md` for subagent patterns.
+> **Tools:** See `../../references/cli-tools/subagents.md` for subagent patterns.
 
 **Standalone awareness:** inside stelow, quality gates critique depth (experimental → light, production → full). Standalone defaults to production quality (full single-reviewer). Works with any source directory — no stelow dependency for the audit logic.
 
@@ -63,7 +63,7 @@ the value is minimal.
 # Read quality from stelow context or env var; default production (via canonical helper).
 WF_DIR="$(ls -td .stelow/*/*/ 2>/dev/null | head -1)"
 # shellcheck disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../stelow-workflow-orchestrator/references/cli-tools/read-config.sh"
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../references/cli-tools/read-config.sh"
 QUALITY="${QUALITY:-$(stelow_read_quality)}"
 DIFF_FILES=$(git diff --name-only HEAD~1 2>/dev/null | wc -l | tr -d ' ')
 # Entity-level gate when sem is available (files undercount refactors that touch few files broadly)
@@ -83,12 +83,12 @@ DIFF_ENTITIES=$(sem diff --format json HEAD~1 2>/dev/null | python3 -c "import s
 I received a code directory and want to review the architecture.
 ```
 
-### Via stelow-workflow-scope-executor
+### While executing a technical scope
 When a technical scope is executed and needs code review.
 
-### Via stelow (Stage Verification)
+### Before signing off on a change
 
-Use this skill when the workflow needs a structural codebase audit beyond the
+Use this skill when a change needs a structural codebase audit beyond the
 normal fresh-context code review. The default `code-review` step launches a
 fresh reviewer; use this skill when architecture, data flow, API contracts,
 performance, theming, responsive patterns, or AI slop need deeper analysis.
@@ -118,7 +118,7 @@ Input received:
 
 ### 1. Discover structure
 
-Tool ladder first (`../stelow-workflow-orchestrator/references/cli-tools/code-map.md`): orient unfamiliar
+Tool ladder first (`../../references/cli-tools/code-map.md`): orient unfamiliar
 code with ripwire, navigate symbols with cymbal, fall back to find/grep.
 For structural questions (nesting shapes, API misuse patterns, god-function
 candidates), query with ast-grep (`ast-grep run -p '<pattern>' -l <lang> --json`); install via
@@ -142,7 +142,7 @@ find {INPUT_PATH} -maxdepth 3 -type f \( -name "*.templ" -o -name "*.go" -o -nam
 
 ### 3. Run critique via subagent
 
-Use the subagents tool (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`) to critique the codebase:
+Use the subagents tool (see `../../references/cli-tools/subagents.md`) to critique the codebase:
 
 ```
 Agent: reviewer
@@ -219,17 +219,16 @@ Should NOT activate: "fix the flagged hotspot" (execution).
 
 ## Integration with Other Skills
 
-### stelow-workflow-scope-executor
+### While executing a technical scope
 
-When a technical scope is executed, the executor can delegate code verification
-to this skill.
+When a technical scope is executed, verification can be delegated to this skill.
 
-### stelow (Stage Verification)
+### Alongside a normal code review
 
-The default `code-review` step launches a fresh-context reviewer. Use this skill
-when the workflow needs a deeper structural audit of non-visual code, or when
-the normal review finds architecture/data-flow/performance concerns that need
-specialized analysis.
+A plain `code-review` step launches a fresh-context reviewer. Use this skill
+when you need a deeper structural audit of non-visual code, or when that review
+finds architecture/data-flow/performance concerns that need specialized
+analysis.
 
 ---
 
@@ -238,37 +237,3 @@ specialized analysis.
 - **stelow-workflow-ux-critique**: For visual/interface critique (use instead when you have UI)
 - **stelow-workflow-plan-critique**: For product plan critique (use instead when you have spec-product.md)
 - **stelow-workflow-execution-critique**: Post-implementation audit
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : diff-gate
-description    : Code diff review. visual review review of working tree diff. Only in Product Spec + Interface + Tech Review + Code Diff mode.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : approval-required (visual_review)
-rework-on      : execution
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **diff-gate** stage. Per stages.yaml the actions are
-`read`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

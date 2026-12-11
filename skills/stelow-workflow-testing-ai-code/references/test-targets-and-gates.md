@@ -4,7 +4,7 @@
 > This file keeps only quality-specific breadth tables (Steps 4–5) and the mutation-fit rationale (Step 6).
 > Do not copy anti-patterns or gates here — link to `guard-contract.md`.
 
-From research: coverage alone is insufficient. A test suite can execute every line but still miss behavioral bugs, security gaps, and non-deterministic agent failures. Quality selects breadth; risk selects which paths inside that breadth are mandatory. A legacy `appetite:` line maps to `production` for every legacy value.
+From research: coverage alone is insufficient. A test suite can execute every line but still miss behavioral bugs, security gaps, and non-deterministic agent failures. Quality selects breadth; risk selects which paths inside that breadth are mandatory.
 
 | Quality | Path Type | Testing Depth |
 |-----------|-----------|-------------|

@@ -24,7 +24,7 @@ A skill for generating structured strategic analyses that surface opportunities 
 
 ## Interaction Tool Guidelines
 
-**IMPORTANT**: When the user needs to choose between predefined options, ALWAYS ask through the portable ask contract (`../stelow-workflow-orchestrator/references/cli-tools/ask.md` — host-native question tool, else `stelow ask`, else enumerated text) with enumerated format:
+**IMPORTANT**: When the user needs to choose between predefined options, ALWAYS ask through the portable ask contract (`../../references/cli-tools/ask.md` — host-native question tool, else `stelow ask`, else enumerated text) with enumerated format:
 - Options with short `label` and `description`
 - Examples: input confirmation, analysis type, next steps, etc.
 
@@ -32,7 +32,7 @@ A skill for generating structured strategic analyses that surface opportunities 
 
 ## Required Input
 
-1. **Ask the user for their inputs** (via the portable ask contract in `../stelow-workflow-orchestrator/references/cli-tools/ask.md`):
+1. **Ask the user for their inputs** (via the portable ask contract in `../../references/cli-tools/ask.md`):
    - **`<USER INPUT>` (required)**: The core problem, idea, pain point, or strategic question.
    - **`<PRODUTOS ATUAIS PARA CLIENTES EXTERNOS>` (optional)**: Current external-facing products or services — used to inspire integration or expansion ideas.
    - **`<ORGANIZATION CURRENT INTERNAL TOOLS>` (optional)**: Internal tools/platforms — used only when the input relates to internal organizational changes.
@@ -40,7 +40,7 @@ A skill for generating structured strategic analyses that surface opportunities 
 
 ## Evidence Policy
 
-Treat the user's input as primary. When an opportunity ranking depends on external market, competitor, regulatory, or trend claims that the user did not supply, gather and report that evidence through the shared web-research contract (`../stelow-workflow-orchestrator/references/cli-tools/web-research.md`). Skip research when it would not change the recommendation; mark any remaining unsupported assumptions as low-confidence.
+Treat the user's input as primary. When an opportunity ranking depends on external market, competitor, regulatory, or trend claims that the user did not supply, gather and report that evidence through the shared web-research contract (`../../references/cli-tools/web-research.md`). Skip research when it would not change the recommendation; mark any remaining unsupported assumptions as low-confidence.
 
 ---
 
@@ -277,37 +277,3 @@ Should NOT activate: "write the spec" (use stelow-workflow-shape-up instead).
 - Force trade-offs: appetite is fixed, so something must be cut.
 ### Map goes stale
 - Re-run on a cadence; opportunities decay as markets move.
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : triage
-description    : Initial assessment. Determine if this is a valid request.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : (none)
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **triage** stage. Per stages.yaml the actions are
-`ask_user_question`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

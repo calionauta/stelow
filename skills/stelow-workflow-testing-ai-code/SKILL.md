@@ -49,9 +49,9 @@ metadata:
 - **Phase:** Phase 11 (Tech Planning)
 - **Prerequisite:** approved spec-product with scope defined
 
-### Step 2: Read Appetite and Product Context
+### Step 2: Read Quality and Product Context
 
-Read `quality` from the spec-product file (`spec-product*.md`) before generating test scopes. **When running standalone, quality defaults to `production`** if not found in frontmatter — the skill documents this assumption in the output. A legacy `appetite:` line is accepted and mapped once (any legacy value resolves to `production`; breadth 2/3/5 from Lean/Core/Complete).
+Read `quality` from the spec-product file (`spec-product*.md`) before generating test scopes. **When running standalone, quality defaults to `production`** if not found in frontmatter — the skill documents this assumption in the output.
 
 Quality controls **test breadth**. Production verifies everything the same way every time; experimental runs lighter and only for probes.
 
@@ -88,7 +88,7 @@ When called **outside the workflow** with no pre-existing spec-product file:
 ```
 Input:
   ├── User provided a spec-product*.md path?
-  │   └→ Read product_type, appetite, scope from frontmatter
+  │   └→ Read product_type, quality, scope from frontmatter
   ├── User provided a description of the project?
   │   └→ Extract: language, product type, risk level
   └── No structured input?
@@ -138,7 +138,7 @@ Based on spec-tech.md scopes:
 
 ### Step 4-7: Test targets, scope types, mutation fit, CI/CD gates
 
-Generate appetite-specific targets, classify test scope types, score mutation
+Generate quality-appropriate targets, classify test scope types, score mutation
 fit, and define CI gates. Full tables, heuristics and gate definitions:
 `references/test-targets-and-gates.md`.
 
@@ -289,39 +289,4 @@ If tech stack detection fails:
 ## Related Skills
 
 - **stelow-workflow-tech-planning**: Produces scopes to test
-- **stelow-workflow-scope-executor**: Executes test scopes
 - **stelow-workflow-plan-critique**: Can review testing strategy
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : verification
-description    : Verification. Run full test suite, code review, UI audit, browser testing.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : execution
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **verification** stage. Per stages.yaml the actions are
-`bash, write`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

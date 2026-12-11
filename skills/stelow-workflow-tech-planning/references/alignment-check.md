@@ -1,32 +1,24 @@
-### planning:15 — Bidirectional Alignment Check (mode-gated)
+### planning:15 — Bidirectional Alignment Check
 
 **After scopes are generated and validated**, check whether the tech plan aligns
 with the product spec — or reveals constraints that invalidate it. This is the
 feedback loop that prevents "tech discovered too late" problems.
 
-**Standalone awareness:** inside stelow, reads mode from `stelow.json#workflows[].config.review_mode` and specs
-from `.stelow/`. When standalone, defaults to Full mode (maximum interaction)
-and reads specs from current directory or prompts for paths.
+**Locate both specs** — from the most recent `.stelow/` working directory if there
+is one, otherwise from the current directory. Prompt for a path when neither
+turns one up.
 
-**Read mode + locate specs:**
 ```bash
 WF_DIR="$(ls -td .stelow/*/*/ 2>/dev/null | head -1)"
-REVIEW_MODE="Product Spec + Interface + Scopes"
 SPEC_PRODUCT=""
 SPEC_TECH=""
 
-# shellcheck disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../stelow-workflow-orchestrator/references/cli-tools/read-config.sh" 2>/dev/null || true
-if [ -n "$WF_DIR" ] && [ -f "stelow.json" ]; then
-  REVIEW_MODE=$(stelow_read_review_mode 2>/dev/null || echo "Product Spec + Interface + Scopes")
-  SPEC_PRODUCT=".stelow/{YYYY-MM-DD}/{_dir}/plans/spec-product_{v}.md"
-  SPEC_TECH=".stelow/{YYYY-MM-DD}/{_dir}/plans/spec-tech_{v}.md"
-  STELOW_MODE=true
+if [ -n "$WF_DIR" ]; then
+  SPEC_PRODUCT=$(ls -t "$WF_DIR"plans/spec-product*.md 2>/dev/null | head -1)
+  SPEC_TECH=$(ls -t "$WF_DIR"plans/spec-tech*.md 2>/dev/null | head -1)
 else
-  # Standalone: look for spec files in current dir, prompt if missing
   SPEC_PRODUCT=$(ls -t spec-product*.md 2>/dev/null | head -1)
   SPEC_TECH=$(ls -t spec-tech*.md 2>/dev/null | head -1)
-  STELOW_MODE=false
 fi
 ```
 
@@ -97,15 +89,10 @@ What do you want to do?`,
 5. Proceed with planning:20
 
 **If user chooses "Reshape required":**
-1. Log the blocking constraint to `context/blocking-constraints.md` — this file is consumed by `shape:10` on the next cycle.
-2. Save checkpoint at planning:15 with `reshape_requested: true` and `constraints_ref: context/blocking-constraints.md`.
-3. Reset phase via existing command:
-   ```
-   /sw-setphase phasename=Shape
-   ```
-   This reuses the existing `/sw-setphase` mechanism — no new command needed.
-   The `currentPhase` in stelow.json resets to Shape (index 4) and planning stage is reopened.
-4. Inform user: "Blocking constraint saved to `context/blocking-constraints.md`. The workflow has been reset to the Shape stage. The orchestrator will now run shape:10 — it reads `blocking-constraints.md` automatically and resumes shaping with these constraints as input."
+1. Log the blocking constraint to `context/blocking-constraints.md` — the next shaping pass reads it.
+2. Record the decision in the spec's frontmatter: `reshape_requested: true` and `constraints_ref: context/blocking-constraints.md`.
+3. Reopen shaping: the shape is revised against the corrected spec.
+4. Inform the user: "Blocking constraint saved to `context/blocking-constraints.md`. Shaping is reopened — it reads `blocking-constraints.md` and resumes with these constraints as input."
 
 **On next shape cycle:** `shape:10` checks for `context/blocking-constraints.md` automatically. If found, constraints are read and the file is removed to prevent stale context.
 

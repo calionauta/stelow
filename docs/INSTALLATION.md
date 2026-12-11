@@ -31,21 +31,19 @@ see the README's Path A).
 
 ```
 stelow/          ← Source
-└── skills/                     ← 32 portable skills (15 product + 17 workflow)
-    ├── stelow-workflow-entry/                   ← entry point (STELOW_WORKFLOW=1)
-    ├── stelow-workflow-router/                  ← advance / load next stage
-    ├── stelow-workflow-orchestrator/    ← orchestrator + stages.yaml
+└── skills/                     ← 34 portable skills (21 product + 13 workflow)
     ├── stelow-workflow-shape-up/
+    ├── stelow-workflow-plan-critique/
     └── ...
 
 ~/.agents/skills/               ← Install target
-├── stelow-workflow-entry/                       ← Copied
-├── stelow-workflow-orchestrator/        ← Copied
-└── ... (all skills)
+├── stelow-workflow-shape-up/   ← Copied
+└── ... (all 34 skills)
 ```
 
-The 18-stage model, data flow, and state layout are documented in
-[architecture.md](architecture.md) and the README [📋 Skills](../README.md#-skills) section.
+Every skill installs flat and stands alone. How the library is organised — and
+why nothing orchestrates it — is in [architecture.md](architecture.md) and the
+README [📋 Skills](../README.md#-skills) section.
 
 ---
 
@@ -91,15 +89,15 @@ that reads `~/.agents/skills/`.
 
 ## Agent Instructions Setup
 
-`./install.sh` does **not** modify your `AGENTS.md` / `CLAUDE.md` automatically. The
-orchestrator skill is loaded automatically via its `SKILL.md` frontmatter; you can
-add a one-line reminder if you want to make the trigger explicit.
+`./install.sh` does **not** modify your `AGENTS.md` / `CLAUDE.md` automatically.
+Nothing is auto-triggered — there is no orchestrator to load. Add a line if you
+want the library to be discoverable:
 
 ```markdown
-## stelow Integration
+## stelow
 
-For product-workflow tasks (plans, critiques, scopes, executions), invoke
-`stelow-workflow-orchestrator` and follow its stage routing.
+Product methodology skills live in `~/.agents/skills/stelow-*`. Point me at the
+one that fits: shaping, critique, alternatives, planning, execution, audit.
 ```
 
 ---
@@ -145,6 +143,6 @@ Git-based distribution is a deliberate security choice:
 ## Any host (all hosts)
 
 All hosts install the **same** skills to `~/.agents/skills/` — there is no compiled
-per-host plugin and no per-host package anymore (removed in 1.0.0). Hosts that want
-the workflow auto-loaded set the marker protocol (`STELOW_WORKFLOW=1` +
-`STELOW_STATE=<path>`); see `references/host-levers.md`.
+per-host plugin and no per-host package anymore (removed in 1.0.0). Nothing is
+auto-loaded: the agent reads a skill when the task matches its description, the
+same as any other skill. Per-harness notes: `references/host-levers.md`.

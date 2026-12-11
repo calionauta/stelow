@@ -2,11 +2,9 @@
  * Skills contract test: Subagent acceptance + retry pattern (G8 from stelow-reliability plan)
  *
  * The plan called for "unit test of acceptance contract — validate
- * that acceptance = retry happens". There is no orchestrator code
- * yet for subagent dispatch (the scope-executor skill is the planned
- * home). What we CAN test now is the contract documented in
- * skills/stelow-workflow-orchestrator/references/cli-tools/subagents.md
- * (lines 213-238). This test asserts the docs describe:
+ * that acceptance = retry happens". There is no dispatch code in this
+ * repo; the contract lives in references/cli-tools/subagents.md.
+ * This test asserts the docs describe:
  *
  *  1. The retry pattern: launch → success→continue; fail→retry once
  *     → success→continue (flagged recovered); fail twice→skip + log
@@ -15,16 +13,14 @@
  *     `verify_commands` fields
  *
  * If the docs change, this test fails — forcing review of the
- * contract before merge. When scope-executor lands, replace this
- * docs-test with a behavioral test that mocks the subagent.
+ * contract before merge.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const DOCS_PATH = resolve(
-  __dirname, '..', '..', 'skills', 'stelow-workflow-orchestrator',
-  'references', 'cli-tools', 'subagents.md',
+  __dirname, '..', '..', 'references', 'cli-tools', 'subagents.md',
 );
 
 describe('subagent acceptance contract (G8 — docs contract)', () => {

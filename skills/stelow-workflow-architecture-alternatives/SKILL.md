@@ -22,7 +22,7 @@ metadata:
 
 # Architecture Alternatives
 
-> **Tools:** See `../stelow-workflow-orchestrator/references/cli-tools/subagents.md` for subagent patterns.
+> **Tools:** See `../../references/cli-tools/subagents.md` for subagent patterns.
 
 ## Overview
 
@@ -86,7 +86,7 @@ They are not interchangeable.
 
 ## Generate Directions (Step 1-2)
 
-Use the subagents tool (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`) to generate the selected directions in parallel. For count 1, run one worker only.
+Use the subagents tool (see `../../references/cli-tools/subagents.md`) to generate the selected directions in parallel. For count 1, run one worker only.
 
 ```
 $COUNT parallel workers (fresh context, explicit reads):
@@ -129,7 +129,7 @@ sit elsewhere in the file.
 ## Direction Choice
 
 After all directions (+ hybrid when applicable), the choice follows the active
-review posture (see `../stelow-workflow-orchestrator/references/human-gates.md`):
+review posture — whether a human confirms before the work proceeds:
 
 - Below the tech-review threshold → **worker adopts.** Adopt the hybrid recommendation (or the single direction for count 1) as the choice: extract it to `selected-architecture.md` per the section below with `selected_by: worker` noted, and advance. Do NOT park waiting for a human pick — a wait with no mandate is a stuck workflow.
 - At tech-review threshold and above → **decision-maker chooses** via the structured question pattern (options with sketches as previews and direction files as openable references).
@@ -216,38 +216,4 @@ Then follow the count-based generation process above.
 ## Environment Adaptation
 
 If a tool is unavailable, check:
-`../stelow-workflow-orchestrator/references/cli-tools/`
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : architecture
-description    : Architecture selection. Diverges construction directions, then a human pick via structured question in Tech-Review modes; worker adopts below that threshold (see `../stelow-workflow-orchestrator/references/human-gates.md`).
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : scope
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **architecture** stage. Per stages.yaml the actions are
-`ask_user_question`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-
+`../../references/cli-tools/`

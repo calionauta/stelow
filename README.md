@@ -56,9 +56,10 @@ cd stelow
 ```
 
 ```text
-/sw-start "Here's what I want to build"
-/sw-status
+Read ~/.agents/skills/stelow-workflow-shape-up/SKILL.md and shape this idea.
 ```
+
+Each skill is a reference you can point an agent at, one at a time.
 
 `./install.sh` variants: `--minimal`, `update`, `remove`, `--help`
 (`ASSUME_YES=1` for CI). Advanced options and rationale:
@@ -96,8 +97,9 @@ Full onboarding for all three paths:
 
 `docs/workflow-reference.md` is a **host-agnostic, self-contained** statement of
 what must be true before non-trivial work can be called done — the checks that do
-not happen by default, evidence requirements, delegation rules. It is *not* the
-18-stage pipeline: it is the part that stays true whatever process you use.
+not happen by default, evidence requirements, delegation rules. It is not a
+pipeline and runs nothing: it is the part that stays true whatever process you
+use.
 
 `install.sh` copies it to `~/.agents/workflow.md` and prints the one `AGENTS.md`
 line that references it. If a `workflow.md` already exists there and differs, it
@@ -116,31 +118,27 @@ without the skills.
 
 ## 📋 Skills
 
-All 38 skills live flat in `skills/` and install into `~/.agents/skills/`: **17 workflow skills + 21 product skills**. `stelow-workflow-entry` and `stelow-workflow-router` are workflow control-plane skills (bootstrap + navigation).
+All 34 skills live flat in `skills/` and install into `~/.agents/skills/`: **13 workflow skills + 21 product skills**. Each one stands alone — read it, use it, put it down. Nothing chains them, and nothing runs them for you.
 
 | Prefix | Count | Meaning | Distribution |
 |---|---|---|---|
-| `stelow-workflow-*` | 17 | Skills that run the 18-stage workflow: the orchestrator, the stage skills, and the execution/verification support they invoke | **Core** — auto-vendored into `bb-plugin-stelow` and auto-refreshed from this repo (no manual step) |
-| `stelow-product-*` | 21 | Product strategy and domain libraries consulted during stages (reference only, none execute stages) | **Vendored too** — `bb-plugin-stelow` ships all 38 and auto-refreshes them; standalone install via `npx skills`/`install.sh` unchanged |
-| Total | **17 workflow skills + 21 product skills = 38** | Entry and router are part of the workflow family | — |
+| `stelow-workflow-*` | 13 | Methods for doing a piece of work: shaping, criticising a plan, exploring alternatives, executing a scope, auditing what shipped | **Core** — auto-vendored into `bb-plugin-stelow` and auto-refreshed from this repo (no manual step) |
+| `stelow-product-*` | 21 | Product strategy and domain libraries: audience, offer, business model, health | **Vendored too** — `bb-plugin-stelow` ships all 34 and auto-refreshes them; standalone install via `npx skills`/`install.sh` unchanged |
+| Total | **13 workflow skills + 21 product skills = 34** | Every skill is directly usable on its own | — |
 
-### 🏗️ Workflow (17)
+### 🏗️ Workflow (13)
 
 <details>
-<summary>17 workflow skills (machine-readable list — human inventory at <a href="https://calionauta.github.io/stelow/docs/skills/">docs/skills</a>)</summary>
+<summary>13 workflow skills (machine-readable list — human inventory at <a href="https://calionauta.github.io/stelow/docs/skills/">docs/skills</a>)</summary>
 
 | Skill | Purpose |
 |-------|---------|
-| `stelow-workflow-orchestrator` | Coordinates the multi-stage workflow (Setup → Context → Shape → Critique → Gate → Scope → Interface → Int.Gate → Selection → Architecture → Planning → Plan.Gate → Execution → Verification → Diff.Gate → Audit) |
-| `stelow-workflow-entry` | Workflow entry point - classifies intent, scaffolds state, picks the first stage |
-| `stelow-workflow-router` | Workflow router - reads state, validates hand-offs, advances stages |
 | `stelow-workflow-shape-up` | Shape Up planning + **Tech Preview** (breadth-gated codebase recon via cymbal) — surfaces codebase reality before product decisions |
-| `stelow-workflow-interface-alternatives` | Interaction alternatives exploration (1–5 directions by exploration breadth + hybrid) |
-| `stelow-workflow-architecture-alternatives` | Architecture alternatives exploration (2–5 directions by exploration breadth + hybrid) |
+| `stelow-workflow-interface-alternatives` | Interaction alternatives exploration (a small set of directions plus an optional hybrid) |
+| `stelow-workflow-architecture-alternatives` | Architecture alternatives exploration (a small set of directions plus an optional hybrid) |
 | `stelow-workflow-architecture-contrast` | Invariants-first architecture decision loop with selection receipt |
-| `stelow-workflow-plan-critique` | Product plan gap analysis (flows, states, affordances, data, system, compositional quality, feasibility); mode-dependent resolution |
-| `stelow-workflow-tech-planning` | Technical scope generation + **Alignment Check** (mode-gated bidirectional product↔tech feedback loop) |
-| `stelow-workflow-scope-executor` | Autonomous scope execution via acceptance contracts - child self-corrects (harness-dependent), parent evaluates final result |
+| `stelow-workflow-plan-critique` | Product plan gap analysis (flows, states, affordances, data, system, compositional quality, feasibility) |
+| `stelow-workflow-tech-planning` | Technical scope generation + **Alignment Check** (bidirectional product↔tech feedback loop) |
 | `stelow-workflow-ux-critique` | Full UX/UI audit (accessibility, Nielsen heuristics, personas, AI slop) |
 | `stelow-workflow-codebase-critique` | Codebase structural critique (architecture, performance, AI slop) |
 | `stelow-workflow-coding-standards` | Self-contained coding standards - KISS, DRY, LoB, SoC, Fail Fast, YAGNI, file/function size limits |
@@ -167,7 +165,7 @@ All 38 skills live flat in `skills/` and install into `~/.agents/skills/`: **17 
 | `stelow-product-viable-business` | Stage 7: four fits, first stepping stone, channels, signal lenses |
 | `stelow-product-job-to-be-done` | Job To Be Done - understand what job users hire the product to do |
 | `stelow-product-opportunity-mapping` | Map opportunities to see where to focus |
-| `stelow-product-scope-mapping` | Break a proposal into coherent vertical delivery scopes with explicit boundaries, dependencies, and open decisions |
+| `stelow-product-scope-mapping` | Break a proposal into coherent vertical delivery scopes with explicit boundaries and open decisions |
 | `stelow-product-multi-method-market-analysis` | Multi-method market analysis |
 | `stelow-product-evolutionary-principles` | Evolutionary principles for sustainable development |
 | `stelow-product-ads` | Advertising and growth channels |
