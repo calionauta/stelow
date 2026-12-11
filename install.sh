@@ -126,10 +126,9 @@ install_skills_flat() {
   log_success "  Installed $installed skills"
   if [[ $skipped -gt 0 ]]; then log_warn "  Skipped $skipped skills (not found)"; fi
 
-  # ── Prune: remove orphaned or retired skills ──
-  # Two sources determine what to remove:
-  #   1. Skills no longer in the project (natural orphans)
-  #   2. Skills explicitly listed in retired-skills.yaml (retirements)
+  # ── Prune: remove orphaned skills ──
+  # One source determines what to remove: skills no longer in the project.
+  # Dropping a directory from skills/ is the retirement mechanism.
   #
   # Only touches skills this project owns. The prefix list must cover every
   # naming generation, not just the current one: `stelow-product-*` and
@@ -137,7 +136,6 @@ install_skills_flat() {
   # them (`stelow-entry`, `stelow-router`, `cali-product-*`) was invisible to
   # the prune and stayed orphaned forever. Match the whole namespace instead —
   # no other project ships skills named `stelow-*` or `cali-*`.
-  local retired_list="$SCRIPT_DIR/retired-skills.yaml"
   local pruned=0
   for entry in "$SKILLS_DIR"/*/; do
     local name="$(basename "$entry")"
@@ -145,31 +143,21 @@ install_skills_flat() {
       stelow-*|cali-*) ;;
       *) continue ;;
     esac
-    # Source 1: not in the project's active skills (natural orphan)
+    # A skill this project no longer ships is an orphan. The namespace guard
+    # above keeps the prune from touching anything another project owns, so no
+    # separate retirement ledger is needed: dropping a directory from skills/
+    # IS the retirement.
     local in_project=false
     for s in "${project_skills[@]}"; do
       if [[ "$s" == "$name" ]]; then in_project=true; break; fi
     done
-    # Source 2: listed in retired-skills.yaml (explicit retirement)
-    local in_retired=false
-    if [[ -f "$retired_list" ]]; then
-      local yaml_name
-      yaml_name="$(sed -n 's/^  - name: //p' "$retired_list" 2>/dev/null || true)"
-      while IFS= read -r rname; do
-        if [[ "$rname" == "$name" ]]; then in_retired=true; break; fi
-      done <<< "$yaml_name"
-    fi
-    if ! $in_project || $in_retired; then
+    if ! $in_project; then
       rm -rf "$SKILLS_DIR/$name"
-      if $in_retired; then
-        log_warn "    Removed retired skill: $name (from retired-skills.yaml)"
-      else
-        log_warn "    Removed orphaned skill: $name (no longer in project)"
-      fi
+      log_warn "    Removed orphaned skill: $name (no longer in project)"
       ((pruned++)) || true
     fi
   done
-  if [[ $pruned -gt 0 ]]; then log_warn "  Pruned $pruned retired/orphaned skill(s)"; fi
+  if [[ $pruned -gt 0 ]]; then log_warn "  Pruned $pruned orphaned skill(s)"; fi
 }
 
 # ── Optional cross-harness CLIs ─────────────
