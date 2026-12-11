@@ -31,7 +31,7 @@ Use this skill during the existing Architecture stage. It does not create a new 
 3. Generate bounded directions with explicit trade-offs, reversibility notes, and compatibility with the approved scopes.
 4. Show trade-offs, evidence, missing evidence, and accepted sacrifice.
 5. Stop for a live question when the choice changes technical authority or cannot be made from current evidence.
-6. Emit a selection receipt only after a current answer or an explicit agent disposition. Then record the pick host-side with `scripts/stelow decide --selected <winner> --rejected <losers> --scopes <covered>` — the JSON receipt is the brief's record, the host record is what binds future work. Never hand-write `decision-receipts.json`; overturning a live pick needs an opened challenge (`scripts/stelow decide --open-challenge --against <receipt> --reason <why>`, then `--challenge <challenge-id>`).
+6. Emit a selection receipt only after a current answer or an explicit agent disposition. Then record the pick in the selection receipt — selected option, rejected options, covered scopes — so the decision outlives the conversation. Overturning a settled pick needs an opened challenge: write the challenge against that receipt with the reason, then resolve it. Never quietly rewrite a receipt in place.
 
 ## Artifact contract
 
@@ -66,40 +66,6 @@ Before returning:
 - fixed constraints, invariants, and accepted sacrifice are explicit;
 - the current Shape, Scope Map, and selected-interface versions are recorded;
 - the disposition names a valid next route;
-- the pick is recorded host-side (`scripts/stelow decide`), not only in `contrast.json`;
+- the pick is recorded in the selection receipt, not only in `contrast.json`;
 - a human boundary, when present, carries a contract ID, boundary ID, versions, and answer schema;
 - no missing input is silently invented.
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : architecture
-description    : Architecture selection. Diverges construction directions, then a human pick via structured question in Tech-Review modes; worker adopts below that threshold (see `../stelow-workflow-orchestrator/references/human-gates.md`).
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : scope
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **architecture** stage. Per stages.yaml the actions are
-`ask_user_question`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

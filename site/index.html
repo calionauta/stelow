@@ -135,22 +135,22 @@
   <section id="how" class="section reveal">
     <p class="kicker">How it works</p>
     <h2>Shape, argue, then build.</h2>
-    <p class="section-lede">18 stages under the hood, grouped in 4 board phases: Analysis, Planning, Execution, Review. You set run knobs + review gates once, approve at the gates, and let workers run — no babysitting the stream.</p>
+    <p class="section-lede">Four things good product work needs — and 34 skills that each do one of them, on their own. No pipeline, no stage to advance: pick the skill that fits the moment, use it, put it down.</p>
     <div class="grid-3">
       <div class="card">
         <p class="step">1 · Analysis</p>
         <h3>Write down the bet</h3>
-        <p>Triage to shape: IN/OUT boundaries, appetite, risks. A codebase preview reads what exists so the proposal fits before anything is planned. No code yet.</p>
+        <p>IN and OUT boundaries, the budget it must fit, the risks. A codebase preview reads what exists so the proposal fits before anything is planned. No code yet.</p>
       </div>
       <div class="card">
         <p class="step">2 · Planning</p>
         <h3>Argue before building</h3>
-        <p>Critique to tech plan: fresh-context reviewers pick the proposal apart, interface directions get explored before code locks them in. You approve spec, interface, and plan in visual gates, with receipts on disk.</p>
+        <p>Fresh-context reviewers pick the proposal apart, interface directions get explored before code locks them in. When you approve a spec, interface, or plan, the approval leaves a receipt on disk.</p>
       </div>
       <div class="card">
         <p class="step">3 · Execution</p>
         <h3>Hand off typed scopes</h3>
-        <p>Feature, spike, optimize, and test scopes run in dependency order under acceptance contracts. Progress lands on the board, questions land in a quiet inbox.</p>
+        <p>Feature, spike, optimize, and test scopes run in dependency order, each against its own acceptance criteria. Questions land in a quiet inbox instead of interrupting a stream.</p>
       </div>
       <div class="card">
         <p class="step">4 · Review</p>
@@ -158,7 +158,7 @@
         <p>Diff review plus audit: gaps sort into fixed, documented, or new scopes instead of fading. The run ends with an audit trail.</p>
       </div>
     </div>
-    <p class="fine">A few dials steer the whole run — <strong>quality, supervision, exploration breadth</strong> for bounds and rigor, <strong>Auto / Spec gate / Full</strong> for how much waits for you. Set once at the start; the workflow follows them. <a href="#inside-bb">See them as board controls</a>.</p>
+    <p class="fine">Two dials per piece of work — <strong>quality and exploration breadth</strong> for how much gets compared, <strong>Auto / Spec gate / Full</strong> for how much waits for you. A skill asks when it needs them; nothing widens them behind your back. <a href="#inside-bb">See them as board controls</a>.</p>
   </section>
 
   <!-- EDGE -->
@@ -169,7 +169,7 @@
     <div class="grid-3">
       <div class="card">
         <h3>Shaped bets, not wishlists</h3>
-        <p>Every proposal states what is in and what is out, the appetite it must fit, and the risks. A fit check runs before planning continues. If it does not fit, the scope gets cut. The budget never grows to fit the scope.</p>
+        <p>Every proposal states what is in and what is out, the budget it must fit, and the risks. A fit check runs before planning continues. If it does not fit, the scope gets cut. The budget never grows to fit the scope.</p>
       </div>
       <div class="card">
         <h3>Reviewers with fresh eyes</h3>
@@ -177,7 +177,7 @@
       </div>
       <div class="card">
         <h3>Gates with receipts</h3>
-        <p>Spec, interface, tech plan, and diff each get a visual approval, and each approval writes a receipt under <code>.stelow/approvals/</code>. No receipt, no advance. Oversight is a dial, not a lottery: Auto runs untouched, Full gates everything.</p>
+        <p>Spec, interface, tech plan, and diff can each get a visual approval, and each one writes a receipt under <code>.stelow/approvals/</code>. Oversight is a dial, not a lottery: Auto runs untouched, Full asks about everything.</p>
       </div>
       <div class="card">
         <h3>Typed scopes under contract</h3>
@@ -234,9 +234,9 @@
 
   <!-- BB PLUGIN -->
   <section id="paths" class="section reveal">
-    <p class="kicker">Three ways to run it</p>
+    <p class="kicker">Three ways to use it</p>
     <h2>Host-agnostic at the core. Visual in bb.</h2>
-    <p class="section-lede">Stelow runs as a visual plugin inside bb: board, inbox, and workers in one place. Or as a board on a real tracker, where the card is the unit of work. Underneath, the same 38 skills and the <code>scripts/stelow</code> helper stay portable to any agent that reads skills. No lock-in either way.</p>
+    <p class="section-lede">Stelow is 34 portable skills. Use them from chat in any agent that reads skills, or let bb put a board, an inbox, and workers around them. Or put the same skills on a tracker where the card is the unit of work. No lock-in either way.</p>
     <div class="grid-3">
       <div class="card accent">
         <p class="step">Recommended</p>
@@ -254,7 +254,7 @@
       <div class="card">
         <p class="step">Advanced · without the app</p>
         <h3>Skills straight into your agent</h3>
-        <p>Same workflow, no board. Install once, then drive it from chat with <code>/sw-start</code>, <code>/sw-status</code>, and <code>/sw-next</code> aliases backed by the helper script.</p>
+        <p>Same skills, no board. Install once, then point your agent at whichever skill the moment calls for — shaping, critique, alternatives, planning, execution, audit.</p>
         <div class="install-line"><code>npx skills add calionauta/stelow -g</code></div>
         <div class="install-line"><code>git clone https://github.com/calionauta/stelow.git &amp;&amp; ./install.sh</code></div>
         <p class="fine">Optional helpers with fallbacks: cymbal for codebase recon, ctx7 for fresh docs, plannotator for visual gates, sem for structural diffs.</p>
@@ -298,7 +298,7 @@
           <li><strong>Spec gate:</strong> one approval before tech planning.</li>
           <li><strong>Full:</strong> spec, interface, scopes, and tech plan all gated, plus an optional code-diff review.</li>
         </ul>
-        <p class="fine">Ticked per card in bb, remembered as board default. Skills-only: <code>/sw-start "what you want"</code> asks the same two things in chat.</p>
+        <p class="fine">Ticked per card in bb, remembered as board default. Skills-only: the skill asks the same two things in chat.</p>
       </div>
     </div>
     <div class="card hill-card">

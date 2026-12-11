@@ -1,6 +1,6 @@
 # What the bb plugin adds
 
-The core (`skills/` + `scripts/stelow`) is the whole methodology and runs
+The core (`skills/`) is the whole methodology and runs
 anywhere. The bb plugin (`bb-plugin-stelow`, separate repo) is a visual and
 operational layer on top of the same state machine. The hosting contract it
 implements is defined in [HOSTING.md](../../HOSTING.md) and
@@ -10,8 +10,8 @@ implements is defined in [HOSTING.md](../../HOSTING.md) and
 
 | Core (this repo) | Plugin only |
 |---|---|
-| 32 skills, `scripts/stelow` CLI, 18-stage state machine | Board (Inbox / Build / Research / Explore / About), card detail, hill/list views |
-| `stelow.json`, `state.md`, `.stelow/` artifacts and receipts | Quiet inbox with per-kind resolution and a sidebar badge counting unresolved items and unopened completions |
+| 34 skills, each usable on its own | Board (Inbox / Build / Research / Explore / About), card detail, hill/list views |
+| `.stelow/` artifacts and receipts | Quiet inbox with per-kind resolution and a sidebar badge counting unresolved items and unopened completions |
 | `ask_user_question` / `visual_review` portable vocabulary | Blocking question forms, artifact comments, "answer in thread" |
 | Approval receipts (evidence, never transitions) | Gate approval buttons that write the canonical receipts |
 | No scheduler | Automation rules (per-project GitHub label watchers on the host scheduler) + GitHub issue import with shared dedupe |
@@ -23,7 +23,7 @@ implements is defined in [HOSTING.md](../../HOSTING.md) and
 
 These are load-bearing guarantees, not implementation details:
 
-- The board **reads** `stelow.json` and `.stelow/` — it never replaces them.
+- The board **reads** `.stelow/` — it never replaces it.
 - An approval creates a **receipt only**; validating and advancing the state
   machine stays with the agent/router.
 - Automation rules never move cards, merge code, or import behind your back.

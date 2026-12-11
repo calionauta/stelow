@@ -27,7 +27,7 @@ metadata:
 > **Input:** `spec-product.md` (single file).
 > **Output:** Classified gap report (🚨/🤔/🔎) with actionable questions.
 
-> **Tools:** See `../stelow-workflow-orchestrator/references/cli-tools/subagents.md` for subagent patterns.
+> **Tools:** See `../../references/cli-tools/subagents.md` for subagent patterns.
 
 ## Overview
 
@@ -46,7 +46,7 @@ This skill runs 7 specialized checklists against product plans:
 | 📊 **Data** | Validation, defaults, null handling, persistence |
 | 🔧 **System** | API contracts, timeouts, retry, fallback, offline |
 | 📐 **Compositional Quality** | Work-pattern alignment, purpose-layout match, density strategy |
-| ⚖️ **Feasibility** | Architecture, stack, security, effort estimation, **scope fit (appetite_fit)** |
+| ⚖️ **Feasibility** | Architecture, stack, security, effort estimation, **scope fit** |
 
 **Golden rule:** Every gap becomes a **specific, actionable question** —
 never a vague criticism. The goal is to unblock the implementation team, not delay them.
@@ -69,7 +69,7 @@ The workflow loads this skill automatically after Tech Planning, before visual r
 Before generating technical scopes, tech-planning calls this skill to ensure
 the plan is solid.
 
-**Standalone awareness:** when inside stelow, reads review_mode from `stelow.json#workflows[].config.review_mode` and spec from `.stelow/*/plans/spec-product*.md`. When standalone, defaults to Product Spec + Interface + Scopes review mode (maximum product gates) and scans current directory for `spec-product*.md`. File not found → prompt user for path. Quality defaults to production, appetite_fit defaults to fits.
+**Finding the input:** look for the most recent `.stelow/*/plans/spec-product*.md`, or use the path you were given. File not found → prompt for the path. `quality` defaults to `production`; the scope-fit verdict defaults to `fits` — state whichever assumption you applied in the output.
 
 ---
 
@@ -93,7 +93,7 @@ Input received:
 
 ---
 
-## Como Executar
+## How to Run
 
 ### 1. Read the plan
 
@@ -116,29 +116,12 @@ When called via orchestrator, the workflow dir is available from session context
 When standalone, scan for the most recent workflow.
 
 ```bash
-# Resolve SPEC_FILE from active workflow's dirHash (read from stelow.json).
-# stelow.json is the canonical source — no heuristic scans of index.json.
-WF_DIR=""
-if [ -f "stelow.json" ]; then
-  DIR_HASH=$(node -e "
-    const t = JSON.parse(require('fs').readFileSync('stelow.json','utf8'));
-    const wf = t.workflows.find(w => w.status === 'in-progress');
-    process.stdout.write(wf && wf.dirHash ? wf.dirHash : '');
-  " 2>/dev/null)
-  if [ -n "$DIR_HASH" ]; then
-    WF_DIR=".stelow/*/$DIR_HASH"
-  fi
-fi
+# Most recent workflow dir, then its product spec. No index file to consult.
+WF_DIR="$(ls -td .stelow/*/*/ 2>/dev/null | head -1)"
+SPEC_FILE=$(ls "$WF_DIR"plans/spec-product*.md 2>/dev/null | head -1) || SPEC_FILE=""
 
-SPEC="$WF_DIR/plans/spec-product*.md"
-SPEC_FILE=$(ls $SPEC 2>/dev/null | head -1) || SPEC_FILE=""
-
-# Read REVIEW_MODE via canonical helper (filters by in-progress workflow; no head-1 ambiguity).
-# shellcheck disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]:-$0}")/../../stelow-workflow-orchestrator/references/cli-tools/read-config.sh" 2>/dev/null || true
-REVIEW_MODE=$(stelow_read_review_mode 2>/dev/null || echo "Product Spec + Interface + Scopes")
-QUALITY=$(stelow_read_quality 2>/dev/null || echo "production")
-FIT=$(grep -oP '^appetite_fit:\s*\K\S+' "$SPEC_FILE" 2>/dev/null || echo "fits")
+QUALITY=$(grep -oP '^quality:\s*\K\S+' "$SPEC_FILE" 2>/dev/null || echo "production")
+FIT=$(grep -oP '^scope_fit:\s*\K\S+' "$SPEC_FILE" 2>/dev/null || echo "fits")
 ```
 
 **Mode is determined BEFORE parallel reviewers.** Subagents only CLASSIFY gaps
@@ -148,16 +131,12 @@ This keeps subagents pure detectors, regardless of mode.
 
 **Check scope fit (constraint check, not estimation).**
 
-> **Vocabulary rule (2026-10-27).** The config exposes `quality` and the
-> exploration knobs; it no longer exposes an appetite. A legacy
-> `appetite_fit:` field is read as the scope-fit verdict for compatibility,
-> but a question to the human must never call the constraint an appetite or
-> an estimate. Say "the declared quality and exploration knobs" and name the
-> surface that would come off. A human asked to compare work against a setting
-> the config does not expose cannot answer the question.
+> **Vocabulary rule.** Call the constraint what the spec calls it: the declared
+> `quality` and exploration setting. A human asked to compare work against a
+> setting the spec does not expose cannot answer the question.
 
 ```bash
-# scope fit (legacy appetite_fit field) is the LLM's assessment of whether
+# scope fit is the LLM's assessment of whether
 # the shaped proposal fits within the human-declared knobs (constraint).
 # Knobs are NOT targets — they are bounds. The LLM does not estimate effort.
 # It checks: does this shaped design fit the declared bounds?
@@ -183,7 +162,7 @@ esac
 ### critique:30 — Run parallel subagents (5 dimensions)
 
 Instead of a single reviewer running all 7 checklists, launch 5 parallel reviewers
-using the subagents tool (see `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`),
+using the subagents tool (see `../../references/cli-tools/subagents.md`),
 each evaluating a different dimension of the same spec-product.md with fresh context.
 
 ```
@@ -204,7 +183,7 @@ The parent applies mode-based behavior (resolve / ask) after consolidation.
 ```
 
 > **Error recovery:** If any parallel subagent fails, retry once per the
-> retry pattern in `../stelow-workflow-orchestrator/references/cli-tools/subagents.md`. If it fails again,
+> retry pattern in `../../references/cli-tools/subagents.md`. If it fails again,
 > log as SKIPPED and proceed with remaining dimensions. A missing dimension
 > is better than a deadlocked workflow.
 
@@ -224,49 +203,39 @@ Do NOT auto-resolve yet — that depends on mode (next step).
 | 🤔 **Important** | Significant gap or risk | Shown if within top-N budget |
 | 🔎 **Minor** | Polish or nice-to-have | Auto-resolved in all review modes |
 
-### critique:45 — Resolve Gaps by Review Mode
+### critique:45 — Resolve Gaps by Severity
 
-**Using `$REVIEW_MODE` and `$WF_DIR` determined in critique:20.**
+**Using the `$WF_DIR` and `$SPEC_FILE` determined in critique:20.**
 This step runs in the **parent LLM** (same context as critic=40).
-All 7 checklists run regardless of mode — mode only changes how gaps are resolved.
+All 7 checklists run every time; severity only changes how a gap is resolved.
 
-See `../stelow-workflow-orchestrator/references/cli-tools/ask.md` for the `ask_user_question` tool.
+See `../../references/cli-tools/ask.md` for the `ask_user_question` tool.
 
-**If `$REVIEW_MODE` is `Auto` or `Product Spec Gate`:**
+**🔎 Minor gaps** — auto-resolve per `references/auto-resolve-rules.md`. Apply the
+clear best-practice default and mark it "resolved by default." Never spend a
+human question on polish.
 
-All gaps (🚨, 🤔, 🔎) are auto-resolved per `references/auto-resolve-rules.md`.
-If a gap has a clear best-practice default, apply it and mark "resolved by default."
-Only genuinely ambiguous gaps are noted in the report but do NOT block the gate.
+**🤔 Moderate gaps** — batch the **top-5** into one `ask_user_question` with
+multiSelect. Each option is one gap, labelled "Accept AI: {resolution}", with the
+gap and its trade-off in the description; the AI recommendation is the first
+option per gap. Unselected gaps are treated as accepted — the AI recommendation
+stands, no re-resolution needed.
 
-**If `$REVIEW_MODE` is `Product Spec + Interface Gates`:**
+> **When >5 moderate gaps exist:** "Showing top-5 (most impactful). Remaining N
+> auto-resolved. All gaps plus AI recommendations are in the spec for review."
 
-- 🔎 gaps → auto-resolved
-- 🚨 + 🤔 → sorted by severity (🚨 first), **top-5 combined** presented via
-  `ask_user_question` with multiSelect. Each option = one gap with label
-  "Accept AI: {resolution}". Description states the gap and the trade-off.
-  The AI recommendation is the first option per gap.
+**🚨 Critical gaps** — the **top-3** are presented one at a time, each its own
+question, AI recommendation first and labelled "(Recommended)." A critical gap is
+one where proceeding wrong is expensive to undo: do not batch these behind a
+single multiSelect.
 
-  > **When >5 moderate/critical gaps exist:** "Showing top-5 (most impactful).
-  > Remaining N auto-resolved. All gaps plus AI recommendations are in the
-  > spec for review during Gate."
+> **When >5 🤔 or >3 🚨 exist:** "Showing top-{N} (most impactful). Remaining M
+> auto-resolved but listed in the spec for review."
 
-- User selects which recommendations to accept.
-- **Unselected** → treated as **accepted** (AI recommendation stands).
-  No re-resolution needed.
+If the stakes genuinely do not warrant asking, auto-resolve everything and say so
+in the report — a skill that asks nothing must still be honest about it.
 
-**If `$REVIEW_MODE` is `Product Spec + Interface + Scopes`, `Product Spec + Interface + Tech Review`, or `Product Spec + Interface + Tech Review + Code Diff`:**
-
-- 🔎 gaps → auto-resolved
-- 🤔 gaps → **top-5** batched into one multiSelect question
-- 🚨 gaps → **top-3** presented one-by-one (each its own question).
-  AI recommendation is the first option labeled "(Recommended)."
-
-  > **When >5 🤔 or >3 🚨 exist:** "Showing top-{N} (most impactful).
-  > Remaining M auto-resolved but listed in the spec for Gate review."
-
-**Review Mode not found (standalone):** Default to `Product Spec + Interface + Scopes` behavior.
-
-**After resolving (all modes):** write frontmatter to the report. It is the
+**After resolving:** write frontmatter to the report. It is the
 durable zero-gap receipt as well as the record of resolved gaps:
 
 ```yaml
@@ -402,37 +371,3 @@ proceeding to tech planning.
 - **stelow-workflow-ux-critique**: For visual/interface critique (use instead when you have a URL, codebase, or screenshot)
 - **stelow-workflow-codebase-critique**: For codebase architecture critique (use instead when you have a code directory)
 - **stelow-workflow-execution-critique**: Post-implementation audit (runs after execution to verify completeness)
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : critique
-description    : Plan critique. Pre-flight check before gate.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : shape
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **critique** stage. Per stages.yaml the actions are
-`read, write`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

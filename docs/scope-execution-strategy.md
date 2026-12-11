@@ -1,8 +1,8 @@
 # Scope Execution Strategy
 
 > **Status:** design doc. Source of truth for the *why* behind stelow's
-> parallel scope execution model. The protocol-level *how* lives in
-> `skills/stelow-workflow-orchestrator/references/cli-tools/file-locking.md`.
+> parallel scope execution model. The protocol-level *how* is up to the host
+> running the work.
 
 ## TL;DR
 
@@ -25,10 +25,10 @@ ALL scopes run sequentially by default.
 ```
 
 - **Why default:** CooperBench 2026: agents working together score on average 30% lower than the same agents working individually (600+ tasks). clawRxiv 2604.00736 (unrefereed preprint, coefficients unverified) models coordination overhead as growing quadratically — 50% of tokens lost at n=7. Sequential is the cheapest known-good strategy. The isolating study is [When Are Parallel Subagents Effective?](https://arxiv.org/abs/2611.33893): 1–5pp at up to 3.8× cost, most of it recovered by telling one agent to probe the reference program first.
-- **When violated:** only when the orchestrator explicitly dispatches scopes in parallel via `subagent({ async: true, ... })` or `tasks: [...]` array.
+- **When violated:** only when you explicitly dispatch scopes in parallel via `subagent({ async: true, ... })` or a `tasks: [...]` array.
 - **Cost:** zero. Zero additional code, zero additional storage, zero additional coordination.
 
-## Layer 2 — Opt-in prevention (file-locking.md)
+## Layer 2 — Opt-in prevention (file-reservation locks)
 
 ```
 IF parallel dispatch AND target_files declared
@@ -77,8 +77,8 @@ AT scope-execution end
 
 ```
 PLAN     spec-tech.md: scope has [TARGET_FILES] block + Dependencies:
-            ↓ parsed into wf.scopes[i].targetFiles (sync-scopes)
-            ↓ + wf.parallelBatch: one entry per dependency LEVEL
+            ↓ parsed into each scope's target_files
+            ↓ + parallel_batch: one entry per dependency LEVEL
 
 DISPATCH parallel scope dispatch decision (matrix above)
             ┌─ any level of parallelBatch → the only legal batch source
@@ -87,17 +87,17 @@ DISPATCH parallel scope dispatch decision (matrix above)
             └─ no target_files → sequential only
 ```
 
-The plan authors dependencies; the level grouping is derived by
-`scripts/stelow sync-scopes` (cycle-refusing, so a batch can never contain a
-scope waiting on another in the same batch). A host that reads the plan prose
-instead of `wf.parallelBatch` is back to guessing, which is the failure mode
+The plan authors dependencies; the level grouping is derived from them and
+refuses a cycle, so a batch can never contain a scope waiting on another in the
+same batch. A host that reads only the plan prose instead of the derived
+grouping is back to guessing, which is the failure mode
 `ripwire --plan-lanes` and Co-Coder's cohesion partitioning both exist to
 avoid.
 
 PREVENT  Step 3c: acquire locks (atomic ln, sha1, TTL 30min)
             ┌─ lock free → acquire
             ├─ held by same scope → idempotent
-            └─ held by other + valid → orchestrator aborts/waits
+            └─ held by other + valid → the caller aborts/waits
 
 EXECUTE  worker does the work (single agent turn per scope)
 
@@ -177,20 +177,17 @@ Non-empty (a)/(b)/(c) → block advance to Verification until human decides.
 
 ## Implemented rails (v0.65.0-alpha)
 
-The three layers above are prevention/audit doctrine. Shipped alongside
-them (see `skills/stelow-workflow-scope-executor/` SKILL Parallel
-Execution Rules): `blockedBy` cycle refusal at `sync-scopes` ingest,
-cymbal transitive-disjointness check before parallel dispatch, parent-owned
-test-gated merge, pre-change regression baselines compared at close-out,
-and per-scope timing + host-reported cost in the Record mirror. The
-experimental full mode (Complete-only, measured) stays specified in
-`rfc-parallel-scope-execution.md`.
+The three layers above are prevention/audit doctrine. The rails that shipped
+alongside them: `blockedBy` cycle refusal when the batch is planned, a
+transitive-disjointness check before parallel dispatch, parent-owned
+test-gated merge, pre-change regression baselines compared at close-out, and
+per-scope timing plus host-reported cost in the record. The experimental full
+mode stays specified in `rfc-parallel-scope-execution.md`.
 
 ---
 
 ## Related docs
 
-- `skills/stelow-workflow-orchestrator/references/cli-tools/file-locking.md` — protocol-level how-to (FS ops, TTL, JSON shape)
-- `skills/stelow-workflow-scope-executor/SKILL.md` — Step 2e (init), Step 3c (acquire), Step 3e (release + capture), Step 8 (report)
-- `extensions/stelow/types.ts#Scope` — `target_files?`, `actual_files?`, `start_sha?` fields
+- `skills/stelow-workflow-testing-execution/SKILL.md` — how execution and verification run per scope
+- `docs/scopes-tasks-records.md` — the three-layer model the above implements
 - `CHANGELOG.md` — v0.41.2 entry (initial implementation)

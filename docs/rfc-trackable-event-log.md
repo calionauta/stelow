@@ -7,7 +7,7 @@
 
 ## 1. Why this exists
 
-`stelow.json` stores desired state; `audit-trail.md` projects lineage at
+A host's artifacts store desired state; `audit-trail.md` projects lineage at
 completion. Between them there is no causal trail: *who decided what, on
 which evidence, when* — scope starts, sync outcomes, rework creation,
 refusals — lives in prose or nowhere. Hosts that want an honest activity
@@ -29,19 +29,18 @@ Rules (mirroring the ESAA invariants already cited in `architecture.md`
 discussions):
 
 - **Append-only.** Never rewrite history; corrections are new events.
-  `done`/`completed` never regress (enforced by `stelow scope done`).
-- **Single writer per line.** The CLI appends for transitions it commits
-  (`scope start|done`, `sync-scopes` outcomes, `advance` entries); hosts
-  append for host-owned decisions with `actor: "host:<id>"`.
+  `done`/`completed` never regress (enforced at close).
+- **Single writer per line.** A host appends for transitions it commits
+  (scope starts and closes, batch-plan outcomes); it appends for its own
+  decisions with `actor: "host:<id>"`.
 - **Evidence, not prose.** `evidence` cites the check that fired
   (counts, hashes, refusal reasons), so replay needs no LLM.
-- **Projection, not truth.** Current statuses stay where they are
-  (`stelow.json` desired, evidence files observed); the log answers
-  *why*, never *what*.
+- **Projection, not truth.** Current statuses stay where they are (host index
+  desired, evidence files observed); the log answers *why*, never *what*.
 
 ## 3. Non-goals
 
-- No event-sourced *state*: the log does not replace `stelow.json`, it
+- No event-sourced *state*: the log does not replace the host's index, it
   trails it. (Full ESAA-style projection is a later RFC if this proves out.)
 - No cross-workflow ordering: `seq` is per workflow; hosts correlate by
   wall-clock `at` when they must.
@@ -50,9 +49,9 @@ discussions):
 
 ## 4. Migration
 
-1. CLI appends on `scope start|done`, `sync-scopes` (synced/refused),
-   `advance` (entries). Behind nothing — appends are fail-open
-   (a logging failure warns, never refuses).
+1. A host appends on scope start/close and on batch-plan (synced/refused).
+   Behind nothing — appends are fail-open (a logging failure warns, never
+   refuses).
 2. `doctor` reports log health (missing log, seq gaps).
 3. Hosts project activity feeds from the log instead of private tables.
 

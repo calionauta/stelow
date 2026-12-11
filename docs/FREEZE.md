@@ -14,7 +14,6 @@
 
 ## Current state
 
-The product is skills-only: 25 portable skills in `skills/`, a
-zero-dependency `scripts/stelow` helper (status/advance/doctor), and the
-18-stage model in `skills/stelow-workflow-orchestrator/stages.yaml`. See
-[architecture.md](architecture.md).
+The product is skills-only: 34 portable skills in `skills/`, each usable on its
+own, plus the portable obligations file `docs/workflow-reference.md`. There is
+no helper CLI and no stage model. See [architecture.md](architecture.md).

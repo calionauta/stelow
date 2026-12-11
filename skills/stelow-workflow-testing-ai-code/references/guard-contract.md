@@ -2,19 +2,19 @@
 
 Single source of truth for every test-guard claim in stelow. All skills link here; none copy.
 
-Code truth lives in `types/stages.ts` (`validateScopeContract`, `classifyRecordEvidence`,
-`guardOverturnStats`) and `stelow.schema.json#/definitions/scope-contract`. This file is prose
-commentary on that contract — if they diverge, code wins.
+The enforcing code lived behind `validateScopeContract`, `classifyRecordEvidence`,
+and `guardOverturnStats`; this file is prose commentary on that contract. Where
+this file and an executing check disagree, the check wins.
 
 ## The 5 questions (cheapest verdict first)
 
 | Question | Tool | Where | Notes |
 |----------|------|-------|-------|
-| Does the test pin the behavior? | hand-mutation per invariant (invert/remove, MUST FAIL) | `verification.md` Guard red-proof | `scripts/mutation-gate.py` is the repo-self-gate for `scripts/stelow` only (14 mutants, `npm run test:mutation`). Full Stryker/mutmut/PIT **not recommended by default** — nightly, scoped, no score target. |
+| Does the test pin the behavior? | hand-mutation per invariant (invert/remove, MUST FAIL) | the Guard red-proof described in `stelow-workflow-testing-execution` | Hand-mutation is this repo's own self-gate: invert the rule, require the suite to fail. Full Stryker/mutmut/PIT **not recommended by default** — nightly, scoped, no score target. |
 | Is the test new work? | full-suite baseline + impact subset (`sem impact <entity> --tests`, TDAD subset) | `execution.md`, `fail-observed-and-brownfield.md` test-impact | `diff-cover` / `jest-diff-coverage` **not wired** — deliberate. `test:coverage` (vitest full) + impact subset is the current gate. |
 | Is it a shape smell? | `scan-test-value.ts` (DELETE/REVIEW/OK) + `rigor-scan.sh` (threshold 60) | `AGENTS.md` Test value scanner | Static only. Local signal, not CI. Scanner finds SHAPE problems; mutation gate decides. |
 | Does it assert anything specific? | `testSignals()` in `scan-test-value.ts` | same as above | Zero asserts / only-no-throw / all-trivial / mocks-subject / snapshot-only → DELETE. Low assert density + no edge + mock-heavy → REVIEW (needs 2+ signals). |
-| Did it fail before the fix? | `red_proof` + `freeze_sha` + `baseline` + `test_map` | Record (`records-and-tasks.md`), `scope done` gate, audit Criterion 6 | `strict` (production default): refuse close without all four. `advisory`: warn. `off`: skip. Applies to **workflow-generated guards**, not to stelow's own `tests/` suite (which uses mutation-gate + scanner instead). |
+| Did it fail before the fix? | `red_proof` + `freeze_sha` + `baseline` + `test_map` | Record (`records-and-tasks.md`), `scope done` gate, audit Criterion 6 | `strict` (production default): refuse close without all four. `advisory`: warn. `off`: skip. Applies to **workflow-generated guards**, not to stelow's own `tests/` suite (which uses hand-mutation + the test-value scanner instead). |
 
 ## Ritual: FAIL-OBSERVED-FREEZE-PASS
 
@@ -62,7 +62,7 @@ Conflict rule: planned case (`test_map` + `freeze_sha`) wins by default. Worker 
 - No Stryker/PIT/mutmut by default (`test-targets-and-gates.md` Step 6 rationale: oracles bottleneck, triage ~4.6min/mutant, adequacy not practical).
 - No diff-coverage gate (cost > signal today; impact subset covers it).
 - Rigor stays local (`npm run test:rigor`, threshold 60, binary downloads to `~/.cache/rigor`). CI runs `quality:report` + suite.
-- Own-suite quality (`AGENTS.md`, `scan-test-value.ts`, `mutation-gate.py`) vs generated-work quality (this contract) stay separate — different audiences, different gates.
+- Own-suite quality (`AGENTS.md`, `scan-test-value.ts`) vs generated-work quality (this contract) stay separate — different audiences, different gates.
 
 ## Owners
 
@@ -70,7 +70,7 @@ Conflict rule: planned case (`test_map` + `freeze_sha`) wins by default. Worker 
 |---------|-----------|------------------|
 | Strategy/breadth per quality | `testing-ai-code/SKILL.md` + `test-targets-and-gates.md` Steps 4–5 | link |
 | Brownfield/regression/impact | `fail-observed-and-brownfield.md` | link |
-| Execution + Record | `../../stelow-workflow-scope-executor/references/step-3-feature.md` 3b-bis, `records-and-tasks.md` | link |
-| Verification enforce | `../../stelow-workflow-orchestrator/stages/verification.md`, `testing-execution/SKILL.md` | link |
+| Execution + Record | `../../stelow-workflow-tech-planning/references/scopes-and-sequencing.md` | link |
+| Verification enforce | `stelow-workflow-testing-execution/SKILL.md` | link |
 | Judge routing/tripwire | `../../stelow-workflow-testing-execution/references/guard-quality-decision.md` | link |
 | Audit check | `../../stelow-workflow-execution-critique/references/workflow-audit.md` Criterion 6 | link |

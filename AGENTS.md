@@ -4,10 +4,12 @@
 
 ## Project Overview
 
-**Type:** Skills-only, host-agnostic product workflow library. The product is
-30 portable agentskills-compatible skills (`skills/stelow-product-*` + `skills/stelow-workflow-*`) plus a
-zero-dependency shell helper (`scripts/stelow`). There is **no extension code,
-no compiled plugin, and no per-host adapter** in the repo.
+**Type:** Skills-only, host-agnostic product methodology library. The product is
+34 portable agentskills-compatible skills (`skills/stelow-product-*` +
+`skills/stelow-workflow-*`) that each stand alone, plus an optional portable
+obligations file (`docs/workflow-reference.md` → `~/.agents/workflow.md`). There
+is **no extension code, no compiled plugin, no orchestrator, no state machine,
+and no per-host adapter** in the repo.
 **Stack:** bash + python3 (runtime), Node 20+, TypeScript strict (tooling/tests).
 **Hosts:** any agent that reads `~/.agents/skills/<name>/SKILL.md` (the
 agentskills.io standard) — Claude Code, Codex, Cursor, OpenCode, Gemini CLI,
@@ -15,14 +17,11 @@ Goose, and other Agent Skills-compatible hosts.
 
 ## Architecture
 
-See [architecture.md](architecture.md) for module layout, data flow, and how to
-extend. The 18-stage state machine is defined in
-`skills/stelow-workflow-orchestrator/stages.yaml` (single source of truth);
-`skills/stelow-workflow-orchestrator/references/transitions.md` is the
-data-only mirror that `scripts/stelow advance` and the router validate against
-(regenerate from `stages.yaml` — do not edit by hand). Visual review gates
-(`gate`, `int-gate`, `plan-gate`, `diff-gate`) are conditional by review mode —
-see `stages.yaml`.
+See [architecture.md](docs/architecture.md) for module layout and how to extend.
+There is no stage model and no runtime to advance: skills are independent
+Markdown references, and the only thing connecting one skill's output to
+another's input is an artifact a person or agent carried across. Keep it that
+way — a change that introduces orchestration is out of scope for this repo.
 
 Building a visual host plugin (board/inbox/workers)? Read
 [docs/host-plugin-blueprint.md](docs/host-plugin-blueprint.md) first — the
@@ -33,14 +32,12 @@ extracted lifecycle, inbox, ask/answer, sync, and UI rules with the
 
 | Directory | Purpose |
 |---|---|
-| `skills/stelow-workflow-entry/` | Entry point: intent classification, `state.md` scaffold, first-stage selection (loaded when `STELOW_WORKFLOW=1`). |
-| `skills/stelow-workflow-router/` | Router: validate next candidate, `advance` via helper, load next stage, append hand-off audit. |
-| `skills/stelow-workflow-orchestrator/` | Orchestrator + `stages.yaml` + `stages/*.md` + `references/transitions.md`. |
-| `skills/stelow-product-*/` + `skills/stelow-workflow-*/` | The other 27 self-contained skills (12 stage/execution workflow + 15 product). |
-| `scripts/stelow` | Portable CLI: `status`, `advance`, `doctor`, `seed`, `schema`, `check`, `ask` (lock + TTL, invariants). The breadboard rules live here so every environment that runs the workflow can run them. |
-| `scripts/render-diagram.mjs` + `scripts/breadboard-mermaid.mjs` + `scripts/breadboard-markdown.mjs` | Breadboard map → Mermaid → SVG/HTML/markdown views. Repo-side tooling (not installed by `install.sh`); the map JSON is the artifact, the views are projections. Validation is `stelow check breadboard`, not this. |
-| `types/stages.ts` | Stage-model TS interfaces mirroring `stages.yaml`. |
-| `stelow.schema.json` / `stelow.json` | Workflow tracking schema + per-project runtime state. |
+| `skills/stelow-workflow-<method>/` | 13 self-contained methods (shaping, critique, alternatives, planning, execution, audit). |
+| `skills/stelow-product-<area>/` | 21 self-contained product strategy playbooks and domain libraries. |
+| `references/cli-tools/` | Single source for shared tool references; skills link it by relative path. |
+| `docs/workflow-reference.md` | The portable obligations file installed to `~/.agents/workflow.md`. Names no phases, runs nothing. |
+| `scripts/render-diagram.mjs` + `scripts/breadboard-mermaid.mjs` + `scripts/breadboard-markdown.mjs` | Breadboard map → Mermaid → SVG/HTML/markdown views. Repo-side tooling (not installed by `install.sh`); the map JSON is the artifact, the views are projections. Validation is `scripts/check-breadboard.py`, not this. |
+| `scripts/check-breadboard.py` | Breadboard validation rules — the executable half of `schemas/breadboard.json`. |
 | `tests/` | Vitest: `unit/` + `integration/` + `skills/` contract tests. |
 | `docs/design/`, `docs/agents-md-refs/` | Historical design docs + agent reference notes. |
 
@@ -48,25 +45,21 @@ extracted lifecycle, inbox, ask/answer, sync, and UI rules with the
 
 | Command | Description |
 |---------|-------------|
-| `/sw-start` | Begin planning (entry skill; legacy name — primary trigger is `STELOW_WORKFLOW=1` + `state.md`) |
-| `/sw-status` | Show workflow status (`scripts/stelow status`; legacy name) |
+| `npm test` | Vitest suite (skill content quality, artifact schemas, repo contracts) |
+| `npm run gen:site` | Build the docs site |
+| `bash scripts/check-docsite-drift.sh` | Fail if the committed site drifts from its sources |
 
-`/sw-*` are skill-provided commands routed by `stelow-workflow-entry`/`stelow-workflow-router` on
-**every** agentskills-compatible host — there is no host command registry.
+There are no `/sw-*` commands and no slash-command registry: a skill is used by
+pointing an agent at its `SKILL.md`. Nothing is auto-triggered.
 
 ## Source of Truth (do not guess)
 
 Stage/skill/command counts are pinned to the canonical sources by regression
 tests — not from this file:
 
-- **Skills (38)**: `find skills -maxdepth 2 -name SKILL.md \( -path '*/stelow-product-*' -o -path '*/stelow-workflow-*' \) | wc -l` (17 workflow + 21 product). Pinned against the README `## 📋 Skills` section by `tests/integration/skill-count-readme-contract.test.ts`.
-- **Stages (18)**: `skills/stelow-workflow-orchestrator/stages.yaml` + its mirror `references/transitions.md` (the `triage`..`audit` chain).
-- **Stage transitions and conditional gates**: `skills/stelow-workflow-orchestrator/stages.yaml`.
-- **JTBD completeness contract**: `skills/stelow-product-job-to-be-done/references/contracts.json` renders from the `criteria:` block that ends each reference file, in `product-strategies.json` order (`python3 scripts/generate-jtbd-contracts.py`; `--check` for the freshness test `verify:generated` runs). A host reads the criteria; any depth floor it adds on top is its own policy, not stelow's.
-- **Recipe wiring**: one recipe runs per stage — the host refuses any recipe that is not the stage's canonical `execution.recipe`. `supporting_recipes` is metadata only; tasks that must run in a stage live inside that stage's recipe.
-- **Interface map**: `schemas/breadboard.json` is the published contract for the interface's places/affordances/wiring; `skills/stelow-workflow-orchestrator/references/breadboard.md` holds the writing rules. `stelow check breadboard` enforces them, and `advance` runs it on the `selection` transition (errors refuse, gaps are reported). The map is the source of truth; the prose is its commentary. The helper carries its own copy of the contract because it must stay one portable file a host can run with `bash`; `tests/integration/breadboard-check.test.ts` derives its cases from the schema, so a rule the two do not share fails the suite.
-- **Recipe conditions**: `recipes.schema.json` (`$defs.condition`) declares every `when` value a recipe task may carry. `scripts/validate-stages.py` reads that declaration instead of listing the vocabulary, and the host evaluates exactly the vocabulary the schema declares.
-- **Helper mechanics**: `scripts/stelow` (status/advance/doctor/check), pinned by `tests/unit/stelow-helper.test.ts`, `tests/integration/stelow-fs.test.ts`, `tests/integration/stelow-e2e.test.ts`, `tests/integration/breadboard-check.test.ts`.
+- **Skills (34)**: `find skills -maxdepth 2 -name SKILL.md \( -path '*/stelow-product-*' -o -path '*/stelow-workflow-*' \) | wc -l` (13 workflow + 21 product). Pinned against the README `## 📋 Skills` section by `tests/integration/skill-count-readme-contract.test.ts`.
+- **JTBD completeness contract**: `skills/stelow-product-job-to-be-done/references/contracts.json` renders from the `criteria:` block that ends each reference file, in `product-strategies.json` order. A host reads the criteria; any depth floor it adds on top is its own policy, not stelow's.
+- **Interface map**: `schemas/breadboard.json` is the published contract for the interface's places/affordances/wiring. `scripts/check-breadboard.py` enforces them. The map is the source of truth; the prose is its commentary. The checker carries its own copy of the contract because it must stay a single dependency-free file; `tests/unit/breadboard-render.test.ts` and `tests/unit/breadboard-properties.test.ts` derive cases from the schema, so a rule the two do not share fails the suite.
 - **Product strategies**: `product-strategies.json` (id → skill → contract + substeps) is the canonical contract hosts consume. Any change to `skills/stelow-product-*` (add, remove, rename, new substeps) MUST update the registry in the same commit — enforced by the host-surface contract test.
 
 ```bash
@@ -154,10 +147,9 @@ Run before releases. A test file moving from OK to REVIEW over time signals rot.
 
 - **Commits:** conventional (`feat:`, `fix:`, `chore:`, `refactor:`, `test:`, `docs:`). Squash merge to main.
 - **Files:** `lowercase-kebab-case` (e.g. `spec-product.md`, not `SpecProduct.md`).
-- **Stage headings:** must use `slug:major.minor` format — see [docs/agents-md-refs/stage-numbering.md](docs/agents-md-refs/stage-numbering.md) for the gap-based numbering rules.
-- **Tool calls in stage files:** never call `ask_user_question` or `subagent` directly. Use the CLI-agnostic reference in `skills/stelow-workflow-orchestrator/references/cli-tools/{tool}.md` — see [docs/agents-md-refs/tool-reference-pattern.md](docs/agents-md-refs/tool-reference-pattern.md).
+- **Tool calls in skills:** never call `ask_user_question` or `subagent` directly. Use the CLI-agnostic reference in `references/cli-tools/{tool}.md` — see [docs/agents-md-refs/tool-reference-pattern.md](docs/agents-md-refs/tool-reference-pattern.md).
 - **Product name:** `stelow` (canonical). All runtime paths, skill prefixes, and filesystem artifacts use the `stelow` prefix.
-- **Skill validator scope:** `SKILL.md` stays under 500 lines (move bodies to `references/`, never delete instructions). `Examples`/`Edge Cases` sections are required on `stelow-product-*` (standalone-invoked); pipeline stage skills (`entry`/`router`/stage executors) are exempt — they are only invoked via entry/router with full context, and stage behavior is covered by e2e, not by per-skill activation examples.
+- **Skill validator scope:** `SKILL.md` stays under 500 lines (move bodies to `references/`, never delete instructions). `Examples`/`Edge Cases` sections are required on every skill: each one is invoked standalone, so each one owes its own activation examples.
 - **Docs stay truthful:** `README.md` feature bullets and `architecture.md` behavior sections describe the current product only — no shipped-removed surfaces (Pi extensions, TUI, pre-rename skill names live in `docs/archive/`). Any behavioral commit updates them alongside the code; counts are test-pinned (skill-count contract), prose is reviewer-pinned (say what changed in the release notes).
 - **Single working clone:** on the deploy host, `~/repos/stelow` is the **only** clone where methodology/skill work happens. Never edit skills in a throwaway `/tmp` clone — if you did, re-do or rebase the work onto `~/repos/stelow`. **Run `git pull --ff-only` here FIRST** before starting any edit, so work advances from `origin/main` and the auto-sync below propagates it. Push is the trigger: a local-only commit is invisible to consumers.
 - **Propagation is scheduled polling, not push:** `bb-plugin-stelow` pulls from this repo on its daily 05:41 UTC cron (`repository_dispatch` or manual `workflow_dispatch` otherwise) — there is no per-push notification from this repo and no skill rescan at plugin boot, so allow ~24h lag before diagnosing sync drift as breakage. The product playbooks (`stelow-product-*`) additionally reach the agent skills hub on the daily 03:00 `npx skills update -g`. A local-only commit is invisible to consumers either way.
@@ -175,9 +167,8 @@ Run before releases. A test file moving from OK to REVIEW over time signals rot.
 
 ### What merits a release (behavioral vs editorial `.md`)
 
-`skills/**`, `scripts/stelow`, `product-strategies.json`, and
-`stages.yaml`/`transitions.md` are executable methodology — an LLM reads
-them as behavior, not prose. Any change that alters what a worker does
+`skills/**` and `product-strategies.json` are executable methodology — an LLM
+reads them as behavior, not prose. Any change that alters what a worker does
 (new substrate, flag, gate, contract, default, guard) ships as `feat:` /
 `fix:` and merits a release, even when the diff is only Markdown.
 Reserve `docs:` for editorial changes that alter no behavior (typos,
@@ -232,7 +223,7 @@ Enforcement:
 
 - **Do NOT put ops-only config inside `skills/*/`.** Files consumed by tooling/scripts
   (`scripts/`, `install.sh` — never by the LLM at runtime) go at project root, not
-  inside a skill directory. Example: `stelow.schema.json`.
+  inside a skill directory. Example: `skills-lock.json`.
 - Do NOT use `npm install` in CI — use `npm ci` with committed `package-lock.json`
 - Do NOT edit generated files in `build/`
 - Do NOT use `require()` — this is ESM (`"type": "module"`)
@@ -241,28 +232,24 @@ Enforcement:
 
 ## External Tools (Optional)
 
-- **ripwire** — repo map, *conditional, never a reflex*: `ripwire . --for="<task>"` when the target is unfamiliar and the change touches ≥3 files, `--edit-check=SYM` before a rename, `--situ` after a diff. A named symbol is `grep` + `read`, which returns the code in the same two calls. **cymbal** only when "who calls X" is genuinely ambiguous (dynamic dispatch, DI, names built at runtime). Structure-aware retrieval can cost up to 28% more ([arXiv 2609.30725](https://arxiv.org/abs/2609.30725)) because a map says where and the edit still needs the code; the rungs and when each pays live in `skills/stelow-workflow-orchestrator/references/cli-tools/code-map.md`. Cross-platform install: `brew install 1broseidon/tap/cymbal` (macOS / Linuxbrew), `irm https://raw.githubusercontent.com/1broseidon/cymbal/main/install.ps1 | iex` (Windows PowerShell). Fallback: find/git.
+- **ripwire** — repo map, *conditional, never a reflex*: `ripwire . --for="<task>"` when the target is unfamiliar and the change touches ≥3 files, `--edit-check=SYM` before a rename, `--situ` after a diff. A named symbol is `grep` + `read`, which returns the code in the same two calls. **cymbal** only when "who calls X" is genuinely ambiguous (dynamic dispatch, DI, names built at runtime). Structure-aware retrieval can cost up to 28% more ([arXiv 2609.30725](https://arxiv.org/abs/2609.30725)) because a map says where and the edit still needs the code; the rungs and when each pays live in `references/cli-tools/code-map.md`. Cross-platform install: `brew install 1broseidon/tap/cymbal` (macOS / Linuxbrew), `irm https://raw.githubusercontent.com/1broseidon/cymbal/main/install.ps1 | iex` (Windows PowerShell). Fallback: find/git.
 - **ctx7** — live library docs during execution setup. Use: `npx @vedanth/context7`. Fallback: skip.
 - **sem** ([Ataraxy-Labs/sem](https://github.com/Ataraxy-Labs/sem)) — entity-level diff for Execution Critique (functions, types, methods instead of raw lines). Cross-platform install: `curl -fsSL https://raw.githubusercontent.com/Ataraxy-Labs/sem/main/install.sh | sh` (macOS / Linux), `winget install AtaraxyLabs.sem` (Windows), `brew install sem-cli` (macOS / Linuxbrew). Fallback: `git diff` — raw line-level only.
-- **agent-reach** ([Panniantong/agent-reach](https://github.com/Panniantong/agent-reach)) — fetch router for web research (13 platforms incl. Bilibili/Xiaohongshu; `agent-reach doctor` picks the backend). Complements `last30days` (recency synthesis, not fetch) — both optional, confirmed, best-effort; see `skills/stelow-workflow-orchestrator/references/cli-tools/web-research.md`. Fallback: host search.
+- **agent-reach** ([Panniantong/agent-reach](https://github.com/Panniantong/agent-reach)) — fetch router for web research (13 platforms incl. Bilibili/Xiaohongshu; `agent-reach doctor` picks the backend). Complements `last30days` (recency synthesis, not fetch) — both optional, confirmed, best-effort; see `references/cli-tools/web-research.md`. Fallback: host search.
 
-All optional — workflow runs without them. `./install.sh` offers install (default Y).
+All optional — the skills run without them. `./install.sh` offers install (default Y).
 
 ## Token Efficiency
 
-See `skills/stelow-workflow-orchestrator/references/cli-tools/README.md` for the
-per-tool references:
+See `references/cli-tools/README.md` for the per-tool references:
 - Batch multi-symbol cymbal lookups (`show X Y Z`)
 - Batch agent_browser extractions (`snapshot` + batch `get text`)
 - Output truncation with `offset/limit` instead of full `read`
 
 Skills are cache-friendly by construction, not by markup. The provider places the
 prompt-cache breakpoints; a skill's contribution is being **byte-identical**
-between runs. Two rules follow: the generated block stays last in every
-`SKILL.md`, so a `stages.yaml` change never shifts the text above it, and nothing
-that varies per run (dates, sha, ids) goes above the `CACHE BOUNDARY` line in the
-orchestrator. That comment is a note for whoever edits the file — it does not
-control caching, and no other skill needs one.
+between runs. So nothing that varies per run (dates, sha, ids) goes into a
+`SKILL.md` — variation belongs in the artifacts a skill writes.
 
 ## Detailed references
 

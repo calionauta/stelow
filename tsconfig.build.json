@@ -23,7 +23,7 @@
     "rootDir": "."
   },
   "include": [
-    "types/**/*.ts"
+    "scripts/**/*.ts"
   ],
   "exclude": [
     "node_modules",

@@ -124,7 +124,7 @@ scopes:
 | `3-5` | Standard range for complex features |
 | `5+` | High-complexity features with many edge cases |
 
-**How it works (see `stelow-workflow-scope-executor`):**
+**How it works:**
 Each iteration runs the full cycle: implement → verify (tests, lint, typecheck) → review (correctness + simplicity) → quality checks (UI or codebase audit). If any check fails, the error feeds into the next iteration. After max_iterations without success, the scope escalates to a human.
 
 **When to increase from default (3):**
@@ -162,10 +162,10 @@ Add when ALL conditions are true:
 Optimization goals NEVER run in the main agent. The routing is:
 
 ```
-optimization scope → stelow-workflow-scope-executor → subagent → **optimization goal** (see `cli-tools/goals.md` → Optimization Goals)
+optimization scope → subagent → **optimization goal** (see `cli-tools/goals.md` → Optimization Goals)
 ```
 
-The stelow-workflow-scope-executor delegates to a subagent with an acceptance contract that includes benchmark verify commands.
+The executor delegates to a subagent with an acceptance contract that includes benchmark verify commands.
 Never run optimization loops directly in the main agent — this creates infinite context.
 
 **Keep default routing (no `[EXECUTOR]`) when:**
@@ -278,9 +278,9 @@ is computed:
 
 | Reader | Mechanism | Gates what |
 |---|---|---|
-| `scripts/stelow sync-scopes` | refuses `blockedBy` cycles; writes `wf.parallelBatch` — one entry per dependency level | which scopes a host may dispatch together |
+| dependency graph | refuse cycles; group by dependency level | which scopes may be dispatched together |
 | `ripwire . --plan-lanes --brief=<file>` | file-level collision + landing order between scopes that declare no dependency | whether an otherwise-allowed level is safe to run concurrently |
-| `stelow-workflow-scope-executor` | reads both, applies cohesion + review-capacity limits | the actual fan-out width |
+| the executor | applies cohesion + review-capacity limits | the actual fan-out width |
 
 The plan never writes a batch list. Two authored sources of the same fact
 drift; a derived one cannot.

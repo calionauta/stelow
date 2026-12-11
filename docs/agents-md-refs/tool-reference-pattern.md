@@ -22,6 +22,6 @@ Instead, reference the CLI-agnostic `.md` file in `references/cli-tools/`
 that documents the tool. The exception is the `.md` files inside
 `references/cli-tools/` themselves, which may document per-CLI syntax.
 
-**Reference from AGENTS.md:** When writing/editing any stage file in
-`skills/stelow-workflow-orchestrator/stages/`, this is the rule. Violating it
-breaks portability across Agent Skills-compatible hosts.
+**Reference from AGENTS.md:** When writing or editing anything in
+`references/cli-tools/`, this is the rule. Violating it breaks portability
+across Agent Skills-compatible hosts.

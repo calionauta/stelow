@@ -70,7 +70,7 @@ disable-model-invocation: true
 
 ## Research First (market context)
 
-Tactics fail most often from wrong context, not wrong execution. Before picking tactics, establish market type, sides, and comparables via the shared web-research contract (`../stelow-workflow-orchestrator/references/cli-tools/web-research.md`): host search for market facts and comparable marketplaces first, `last30days` as a recency check on the shortlisted tactics ("has anyone tried tactic N in this niche recently, and what happened?"). Skip when the user already supplied context.
+Tactics fail most often from wrong context, not wrong execution. Before picking tactics, establish market type, sides, and comparables via the shared web-research contract (`../../references/cli-tools/web-research.md`): host search for market facts and comparable marketplaces first, `last30days` as a recency check on the shortlisted tactics ("has anyone tried tactic N in this niche recently, and what happened?"). Skip when the user already supplied context.
 
 ## Completeness contract
 
@@ -124,37 +124,3 @@ Should NOT activate: "B2B SaaS tier pricing" (use stelow-product-pricing instead
 - Name the path to take-rate; permanent subsidy is a bug, not a model.
 ### Picked tactics without market context
 - Go back to Research First; a thin-everywhere diagnosis without comparables is a guess.
-
-<!-- stelow:scope3:begin -->
-## Entry (mode detection)
-
-`STELOW_WORKFLOW` + `STELOW_STATE` set → **workflow mode**: skip to
-`### Workflow slice`, then emit the `## Hand-off` block below and stop.
-Either unset → **standalone**: run the body above unchanged.
-Protocol: `../stelow-workflow-entry/SKILL.md`.
-
-## Hand-off (workflow mode)
-
-```
-stage          : shape
-description    : Shape stage. Define run knobs, hill chart, rabbit holes.
-status         : <done|partial|blocked>
-artifacts      : <paths created or modified>
-next-candidate : <the stage scripts/stelow next reports — run `scripts/stelow next`>
-gate           : none
-rework-on      : shape
-```
-
-Emit it verbatim, then stop. `next-candidate` is whatever
-`scripts/stelow next` prints — it already accounts for this run's intent
-route and review mode. The router calls
-`scripts/stelow advance <next-candidate>`.
-
-### Workflow slice
-
-Workflow mode for the **shape** stage. Per stages.yaml the actions are
-`read, write`: run only those that produce the artifacts promised in `## Hand-off`,
-and skip anything that does not advance the workflow.
-
-<!-- stelow:scope3:end -->
-

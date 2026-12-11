@@ -14,11 +14,11 @@ agentskills-compatible agent.
 - **Git-based primary distribution** (`./install.sh`, `npx skills add
   calionauta/stelow -g`, or `setup.sh`). There is **no npm publish** — see
   [docs/SECURITY.md](../SECURITY.md) for rationale.
-- **Runtime mechanics:** `scripts/stelow` (bash + python3) — `status`,
-  `advance`, `doctor`, `seed`, `schema`, `ask`. No npm runtime dependency.
+- **Runtime mechanics:** none. Each skill is Markdown an agent reads; a few
+  helper scripts under `scripts/` and `references/cli-tools/` are optional and
+  use only bash, node, or python3. No npm runtime dependency.
 
 **Reference from AGENTS.md:** When the user asks "where do skills come
 from?", "how do I add a new skill?", or "is this on npm?", point here.
-`skills/stelow-workflow-orchestrator/stages.yaml` and
 `ls skills/stelow-product-*/SKILL.md skills/stelow-workflow-*/SKILL.md | wc -l`
-are the source of truth for counts.
+is the source of truth for counts, and `skills-lock.json` must list the same set.

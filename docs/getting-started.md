@@ -55,21 +55,23 @@ npx skills add calionauta/stelow -g
 `ASSUME_YES=1 ./install.sh`. The installer never modifies your
 `AGENTS.md` / `CLAUDE.md`.
 
-Then, in any compatible agent:
+Then, in any compatible agent, point it at one skill:
 
 ```text
-/sw-start "Here's what I want to build"
-/sw-status
+Read ~/.agents/skills/stelow-workflow-shape-up/SKILL.md and shape this idea.
 ```
+
+There is no entry command, no status to poll, and no workflow to start. Swap the
+skill name for whatever the work calls for — `docs/skills.md` lists all 34.
 
 Advanced installer options (`--minimal`, `update`, `remove`,
 non-interactive CI, third-party skill registry, why Git-based
 distribution): [INSTALLATION.md](INSTALLATION.md).
 
-`/sw-*` commands are skill-provided and work on every compatible host —
-there is no host command registry. Setup asks for run knobs and Review mode
-explicitly; gates without a native review UI fall back to portable approval
-receipts under `.stelow/approvals/`.
+Every skill works on every compatible host — there is no host command registry
+and nothing to install beyond the files. When a skill needs a decision from you
+it asks explicitly; a review step without a native review UI falls back to a
+portable approval receipt under `.stelow/approvals/`.
 
 ## Path C — Multica workspace (the flow on a real board)
 
@@ -92,8 +94,8 @@ project and a project is a repository:
 
 | workflow | what runs | project |
 |---|---|---|
-| `stelow` | the chain from `stages.yaml` (11 columns for `feature`) | one per repository |
-| `stelow-explore` | one `stelow-workflow-*` skill per card (14) | shared **Explore** |
+| `stelow` | whatever chain your workspace columns describe | one per repository |
+| `stelow-explore` | one `stelow-workflow-*` skill per card (13) | shared **Explore** |
 | `stelow-research` | one `stelow-product-*` skill per card (21) | shared **Research** |
 
 A lane card is created with `ask` and names its strategy, so the run picks the
@@ -112,21 +114,19 @@ knowing are in that repository's `AGENTS.md`.
 ## Check it worked
 
 ```bash
-scripts/stelow status [--json]   # from a workflow checkout (Path B)
-scripts/stelow doctor [--json]   # detects drift: stale locks, missing dirs
-bb stelow status --project <id>  # Path A equivalent
-python3 bin/stelow-host install --check  # Path C: three workflows + project bindings
+ls ~/.agents/skills/stelow-*            # Path B: the 34 skills are installed
+ls .stelow/                             # artifacts produced so far, if any
+bb stelow status --project <id>         # Path A equivalent
+python3 bin/stelow-host install --check # Path C: workflows + project bindings
 ```
 
-If `status` reports no workflow, the scaffold step (`/sw-start` or the board
-composer) has not run yet — `scripts/stelow` never creates state, it only
-validates and advances it.
+Nothing reports a stage, because nothing tracks one. If `.stelow/` is empty, no
+skill has written an artifact yet.
 
 ## Common problems
 
 | Symptom | Likely cause |
 |---|---|
 | Skills not picked up after install | Agent reads another skills directory, not `~/.agents/skills/` (agentskills.io standard) |
-| `advance` refuses a transition | The move is not in `transitions.md` — the stage graph is enforced, not advisory |
 | Worker asks the same question twice | A previous ask timed out before persisting; answer once, the worker re-asks per protocol |
-| Optional tooling missing (cymbal, sem, ctx7) | All optional with documented fallbacks; the workflow runs without them |
+| Optional tooling missing (cymbal, sem, ctx7) | All optional with documented fallbacks; every skill runs without them |

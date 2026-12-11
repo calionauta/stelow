@@ -98,7 +98,7 @@ author. `baseline` records pre-change verify exit codes. A scope without its
 contract file executes against prose only — hosts surface that as an explicit
 condition instead of guessing.
 
-Closing publishes these facts once: `stelow scope done` unions every closed
+Closing publishes these facts once: the close step unions every closed
 scope's contract into the card's `<state dir>/frozen-acceptance.json`, the
 single file a Done gate reads (`cli-tools/goals.md`, schema
 `#/definitions/frozen-acceptance`). Planning owes the contracts that union is
@@ -131,9 +131,9 @@ Each scope with justification based on sequencing strategy and principles.
 **State the dependency levels, not just a flat order.** Group the scopes the
 way `Dependencies:` actually forces them: level 0 is what nothing blocks,
 level 1 is what only level 0 unblocks, and so on. That grouping is the plan's
-batch answer, and `scripts/stelow sync-scopes` derives the same thing into
-`wf.parallelBatch` from the `[SCOPE-N]` blocks — so the prose and the tracked
-state cannot drift. Do **not** call a level "safe to parallelize": dependencies
+batch answer, and the dependency graph records the same thing in
+`parallel_batch` from the `[SCOPE-N]` blocks — so the prose and the derived
+grouping cannot drift. Do **not** call a level "safe to parallelize": dependencies
 allow it, and whether to fan out is gated at execution by file cohesion and
 review capacity, both of which the plan cannot know.
 
@@ -160,8 +160,8 @@ For each scope, open with a machine block the tracker parses (see
 Dependencies: none
 ```
 
-Human headings (`### SCOPE-1: Title`) are also accepted by `sync-scopes`
-as a fallback, but the bracket form above is canonical — write it first.
+Human headings (`### SCOPE-1: Title`) are also accepted as a fallback, but the
+bracket form above is canonical — write it first.
 
 For each scope:
 - **Scope:** `[name]`
@@ -169,7 +169,7 @@ For each scope:
 - **Risk Score:** 1-5 (see Principles 0-6 in scopes-and-sequencing.md)
 - **Overall Scope Goal:** concise description
 - **Scope DoD:** what defines this scope as complete
-- **Dependencies:** which scopes must complete first (write as `Dependencies: SCOPE-1, SCOPE-3`; must be acyclic — `sync-scopes` refuses `blockedBy` cycles at ingest instead of stalling)
+- **Dependencies:** which scopes must complete first (write as `Dependencies: SCOPE-1, SCOPE-3`; must be acyclic — planning refuses `blockedBy` cycles up front instead of stalling)
 
 **Task table format:**
 
