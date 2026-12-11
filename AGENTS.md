@@ -232,7 +232,7 @@ Enforcement:
 
 - **Do NOT put ops-only config inside `skills/*/`.** Files consumed by tooling/scripts
   (`scripts/`, `install.sh` — never by the LLM at runtime) go at project root, not
-  inside a skill directory. Example: `retired-skills.yaml`.
+  inside a skill directory. Example: `stelow.schema.json`.
 - Do NOT use `npm install` in CI — use `npm ci` with committed `package-lock.json`
 - Do NOT edit generated files in `build/`
 - Do NOT use `require()` — this is ESM (`"type": "module"`)
