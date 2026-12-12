@@ -65,27 +65,21 @@ Each skill is a reference you can point an agent at, one at a time.
 (`ASSUME_YES=1` for CI). Advanced options and rationale:
 [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
-**Path C — Multica workspace (the flow on a real board):**
+**Path C — Multica workspace (the skills on a real tracker):**
 
 ```bash
 git clone https://github.com/calionauta/stelow-host-multica.git
 cd stelow-host-multica
-python3 bin/stelow-host install --check   # does the workspace match?
-python3 bin/stelow-host install           # converge skills, agents, workflows, projects
+cp config/host.json config/host.local.json   # gitignored: your workspace ids
+python3 bin/stelow-host plan                 # what would change
+python3 bin/stelow-host apply                # import the skills, create the agents
+python3 bin/stelow-host verify               # exit 1 on drift
 ```
 
-Three workflows land on the workspace: the build chain (one project per
-repository), `explore` (the 14 `stelow-workflow-*` skills) and `research` (the
-21 `stelow-product-*` skills), each bound to its own project. Then a question
-goes onto a lane:
-
-```bash
-python3 bin/stelow-host ask research "is the current price defensible?" --skill pricing
-```
-
-Multica is a tracker, not an agent host: the agents that run each column live in
-your workspace, and stelow reaches them as skills. Prerequisites, environment
-and failure modes are in
+Two agents land on the workspace, each carrying one family of skills — the 21
+`stelow-product-*` ones and the 14 `stelow-workflow-*` ones. The board is yours:
+the installer does not write columns, gates or hand-offs. Prerequisites, exit
+codes and the pin rule are in
 [that repository's `AGENTS.md`](https://github.com/calionauta/stelow-host-multica/blob/main/AGENTS.md).
 
 Full onboarding for all three paths:
