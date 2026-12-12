@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file, following
 
 ## [Unreleased]
 
+## [0.88.13-alpha] - 2026-12-12
+
 ### Added
 
 - **A spec's Tasks table is a projection, not a claim.** A host could read the
