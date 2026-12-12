@@ -39,7 +39,7 @@ extracted lifecycle, inbox, ask/answer, sync, and UI rules with the
 | `scripts/render-diagram.mjs` + `scripts/breadboard-mermaid.mjs` + `scripts/breadboard-markdown.mjs` | Breadboard map → Mermaid → SVG/HTML/markdown views. Repo-side tooling (not installed by `install.sh`); the map JSON is the artifact, the views are projections. Validation is `scripts/check-breadboard.py`, not this. |
 | `scripts/check-breadboard.py` | Breadboard validation rules — the executable half of `schemas/breadboard.json`. |
 | `tests/` | Vitest: `unit/` + `integration/` + `skills/` contract tests. |
-| `docs/design/`, `docs/agents-md-refs/` | Historical design docs + agent reference notes. |
+| `docs/agents-md-refs/` | Agent reference notes that describe how a host wires the skills. |
 
 ## Commands
 
@@ -150,7 +150,7 @@ Run before releases. A test file moving from OK to REVIEW over time signals rot.
 - **Tool calls in skills:** never call `ask_user_question` or `subagent` directly. Use the CLI-agnostic reference in `references/cli-tools/{tool}.md` — see [docs/agents-md-refs/tool-reference-pattern.md](docs/agents-md-refs/tool-reference-pattern.md).
 - **Product name:** `stelow` (canonical). All runtime paths, skill prefixes, and filesystem artifacts use the `stelow` prefix.
 - **Skill validator scope:** `SKILL.md` stays under 500 lines (move bodies to `references/`, never delete instructions). `Examples`/`Edge Cases` sections are required on every skill: each one is invoked standalone, so each one owes its own activation examples.
-- **Docs stay truthful:** `README.md` feature bullets and `architecture.md` behavior sections describe the current product only — no shipped-removed surfaces (Pi extensions, TUI, pre-rename skill names live in `docs/archive/`). Any behavioral commit updates them alongside the code; counts are test-pinned (skill-count contract), prose is reviewer-pinned (say what changed in the release notes).
+- **Docs stay truthful:** `README.md` feature bullets and `architecture.md` behavior sections describe the current product only — no shipped-removed surfaces (Pi extensions, TUI and pre-rename skill names live in the git history). Any behavioral commit updates them alongside the code; counts are test-pinned (skill-count contract), prose is reviewer-pinned (say what changed in the release notes).
 - **Single working clone:** on the deploy host, `~/repos/stelow` is the **only** clone where methodology/skill work happens. Never edit skills in a throwaway `/tmp` clone — if you did, re-do or rebase the work onto `~/repos/stelow`. **Run `git pull --ff-only` here FIRST** before starting any edit, so work advances from `origin/main` and the auto-sync below propagates it. Push is the trigger: a local-only commit is invisible to consumers.
 - **Propagation is scheduled polling, not push:** `bb-plugin-stelow` pulls from this repo on its daily 05:41 UTC cron (`repository_dispatch` or manual `workflow_dispatch` otherwise) — there is no per-push notification from this repo and no skill rescan at plugin boot, so allow ~24h lag before diagnosing sync drift as breakage. The product playbooks (`stelow-product-*`) additionally reach the agent skills hub on the daily 03:00 `npx skills update -g`. A local-only commit is invisible to consumers either way.
 

@@ -35,6 +35,5 @@ the short version:
 - Parallel scope dispatch and the native Workflows pilot on bb —
   [scopes-tasks-records.md](scopes-tasks-records.md),
   [plugin/native-workflows.md](plugin/native-workflows.md).
-- Anything in `docs/rfc-*`, `docs/design/`, `docs/archive/` is a
-  proposal or history, not a promise. It is intentionally not in the
-  site navigation.
+- Anything in `docs/rfc-*` is a proposal, not a promise. It is
+  intentionally not in the site navigation.

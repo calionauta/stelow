@@ -23,7 +23,7 @@ plane.
 | `schemas/` | Json schemas for artifacts a skill can produce (breadboard, scope batch, critique, verification). Published contracts, not runtime state. |
 | `scripts/` | Repo-side tooling only: rendering, checks, site build. Not part of the installed surface. |
 | `tests/` | Vitest suite (`unit/`, `integration/`, `skills/`, `artifacts/`) — skill content quality, artifact schemas, repo contracts. |
-| `docs/design/`, `docs/agents-md-refs/` | Historical design docs / agent reference notes. |
+| `docs/agents-md-refs/` | Agent reference notes that describe how a host wires the skills. |
 | `references/` | Canonical shared docs: `host-levers.md` (per-harness recipes). Host integration contract: `HOSTING.md` (root). |
 
 ## How the skills relate

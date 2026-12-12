@@ -6,17 +6,16 @@ export default {
   branch: "main",
   docsDir: "docs",
   outDir: "site",
-  // docs/ keeps RFCs, plans, archive and design notes that are intentionally
+  // docs/ keeps RFCs, plans and design notes that are intentionally
   // NOT site pages. They are declared rather than silently skipped: the build
   // fails on an undeclared page, so "this file is repo-facing on purpose" is a
   // statement someone made, not a rule someone has to remember.
   strictManifestLinks: false,
-  unpublishedDirs: ["archive/", "design/", "agents-md-refs/"],
+  unpublishedDirs: ["agents-md-refs/"],
   unpublishedFiles: [
-    "FREEZE.md", "INSTALLATION.md", "SECURITY.md", "host-plugin-blueprint.md",
+    "INSTALLATION.md", "SECURITY.md", "host-plugin-blueprint.md",
     "rfc-parallel-scope-execution.md", "rfc-trackable-event-log.md",
     "scope-execution-strategy.md", "scopes-tasks-flow.md",
-    "study-goal-vs-plannotator.md",
     // Installed as a file (not a page): copied to ~/.agents/workflow.md by
     // install.sh and read through the user's AGENTS.md, so it must not be a
     // browser target or a site page.

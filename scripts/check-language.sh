@@ -12,7 +12,6 @@ pattern='\b(mesmo|não|são|você|também|então|etapa|etapas|usuário|usuários
 
 hits=$(grep -rniE "$pattern" skills/ docs/*.md tests/ *.md 2>/dev/null \
   | grep -v '^CHANGELOG.md' \
-  | grep -v '^docs/archive/' \
   | grep -v 'https\?://' \
   | grep -viE 'cobra effect' || true)
 
