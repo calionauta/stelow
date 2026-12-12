@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file, following
 
 ## [Unreleased]
 
+## [0.88.14-alpha] - 2026-12-12
+
+### Fixed
+
+- **The plugin snapshot on `/releases/` was sixty releases old.** It was pinned to
+  `v0.78.1` while the plugin shipped `v1.0.2`, and the drift check could not see
+  it: the bytes matched their pin the whole time. Refreshed to `v1.0.2`, and
+  `scripts/check-plugin-changelog.sh` now checks both halves — the vendored bytes
+  match the pin, and the pin is the plugin's latest release — from the same weekly
+  workflow that checks the docsite engine pin.
+
 ## [0.88.13-alpha] - 2026-12-12
 
 ### Added

@@ -18,6 +18,8 @@ on:
       - "site/search/MINISEARCH-LICENSE.txt"
       - "scripts/site-layout.test.mjs"
       - "site/UPSTREAM_SHA"
+      - "site/vendor/**"
+      - "scripts/check-plugin-changelog.sh"
   workflow_dispatch:
 
 jobs:
@@ -26,3 +28,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/check-docsite-drift.sh
+      # The engine pin can be current while the plugin snapshot is sixty releases
+      # old: that happened, and the byte check above called it healthy.
+      - run: bash scripts/check-plugin-changelog.sh
