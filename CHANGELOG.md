@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file, following
 
 ## [Unreleased]
 
+## [0.88.15-alpha] - 2026-12-12
+
+### Fixed
+
+- **The Multica page described a provisioner that no longer exists.**
+  `docs/host-multica.md`, the Path C steps in `README.md` and
+  `docs/getting-started.md`, the site card and its description all still promised
+  `install --check`, `--all-workflows`, three workflows and `ask`; that repository
+  now installs skills and leaves the board alone. Docs follow code.
+
 ## [0.88.14-alpha] - 2026-12-12
 
 ### Fixed

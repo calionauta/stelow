@@ -75,41 +75,29 @@ portable approval receipt under `.stelow/approvals/`.
 
 ## Path C — Multica workspace (the flow on a real board)
 
-A tracker gives you what a chat cannot: a column per stage, an agent handler per
-column, and a durable timeline per idea. Provision stelow onto a
+A tracker gives you what a chat cannot: a durable timeline per idea and agents
+attached to columns. Install stelow's skills onto a
 [Multica](https://multica.ai) workspace with
 [`stelow-host-multica`](https://github.com/calionauta/stelow-host-multica):
 
 ```bash
 git clone https://github.com/calionauta/stelow-host-multica.git
 cd stelow-host-multica
-python3 bin/stelow-host sync              # pin this stelow release
-python3 bin/stelow-host plan --all-workflows
-python3 bin/stelow-host install --check   # does the workspace match?
-python3 bin/stelow-host install           # converge it
+cp config/host.json config/host.local.json   # gitignored: your workspace ids
+python3 bin/stelow-host plan                 # what would change; no writes
+python3 bin/stelow-host apply                # converge
+python3 bin/stelow-host verify               # exit 1 on drift
 ```
 
-What lands there is three workflows, because a tracker binds one workflow per
-project and a project is a repository:
+What lands there is two agents, each carrying one family of skills — the 21
+`stelow-product-*` ones and the 14 `stelow-workflow-*` ones — plus the skills
+themselves, imported at a pinned commit. `config/install.json` says which agent
+carries what, and `verify` treats a skill the config no longer names as drift.
 
-| workflow | what runs | project |
-|---|---|---|
-| `stelow` | whatever chain your workspace columns describe | one per repository |
-| `stelow-explore` | one `stelow-workflow-*` skill per card (13) | shared **Explore** |
-| `stelow-research` | one `stelow-product-*` skill per card (21) | shared **Research** |
-
-A lane card is created with `ask` and names its strategy, so the run picks the
-skill instead of guessing:
-
-```bash
-python3 bin/stelow-host ask explore "does the CLI refuse a recipe the host does not declare?" --skill codebase-critique
-python3 bin/stelow-host ask research "is the current price defensible?" --skill pricing
-```
-
-Multica is a tracker, not an agent host: the agents that run each column live in
-your workspace (any runtime you have online), and stelow reaches them as skills.
-Prerequisites, the two environment variables, and the failure modes worth
-knowing are in that repository's `AGENTS.md`.
+The board is yours. The installer deliberately does not write columns, gates or
+hand-offs: those are your team's, and a copy of them in a provisioning script is
+what breaks when Stelow changes. Prerequisites, exit codes and the pin rule are in
+that repository's `AGENTS.md`.
 
 ## Check it worked
 
@@ -117,7 +105,7 @@ knowing are in that repository's `AGENTS.md`.
 ls ~/.agents/skills/stelow-*            # Path B: the 34 skills are installed
 ls .stelow/                             # artifacts produced so far, if any
 bb stelow status --project <id>         # Path A equivalent
-python3 bin/stelow-host install --check # Path C: workflows + project bindings
+python3 bin/stelow-host verify          # Path C: skills + agents still match the pin
 ```
 
 Nothing reports a stage, because nothing tracks one. If `.stelow/` is empty, no

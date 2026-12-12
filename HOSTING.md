@@ -86,12 +86,12 @@ from it: lifecycle, explicit completion, inbox, ask/answer protocol, host-served
 playbook, sync recipe, UI patterns). Its `workflow-contracts` test pins the shared
 surface (skill inventory, board order) — the executable version of this contract.
 
-**`stelow-host-multica`** is the tracker one: a provisioner, not a plugin, for
-[Multica](https://multica.ai). It puts the same methodology on a workspace as
-three workflows — the build chain (one project per repository), `explore` (the 13
-workflow skills) and `research` (the 21 product skills) — each bound to a project,
-each card naming the skill that judges it. Worth reading for the two things a
-tracker forced that a plugin never had to answer: a status key cannot carry a
-menu, so the working column has to, and a container (a project) is usually a
-repository, so the flow count is N + 2 projects rather than three flows in one
-board.
+**`stelow-host-multica`** is the tracker one: an installer, not a plugin, for
+[Multica](https://multica.ai). It imports the skills at a pinned commit, creates
+two agents — one carrying the 21 product skills, one carrying the 14 workflow
+skills — and reports drift with `verify`. It deliberately leaves the board alone:
+columns, gates and hand-offs belong to the team that works them, and a copy of
+them in a provisioning script is what breaks when Stelow changes. Worth reading
+for what a tracker forces that a plugin never had to answer: whether an agent
+knows which skill applies is a property of its instructions, not of the column it
+sits on.

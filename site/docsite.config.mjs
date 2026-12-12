@@ -58,7 +58,7 @@ export default {
   { group: "In bb (plugin)", slug: "plugin/team-playbook", file: "plugin/team-playbook.md",
     desc: "Experimental one-bb-per-teammate playbook over GitHub." },
   { group: "On Multica", slug: "host-multica", file: "host-multica.md",
-    desc: "The same methodology as a board: three workflows, N + 2 projects, one skill per card." },
+    desc: "Stelow's skills on a Multica workspace: two agents, one skill family each, and the board left to you." },
   { group: "Operate", slug: "faq", file: "faq.md",
     desc: "Which path, who decides, safety, state, stability." },
   { group: "Operate", slug: "status", file: "status.md",
