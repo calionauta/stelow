@@ -35,7 +35,7 @@ extracted lifecycle, inbox, ask/answer, sync, and UI rules with the
 | `skills/stelow-workflow-<method>/` | 13 self-contained methods (shaping, critique, alternatives, planning, execution, audit). |
 | `skills/stelow-product-<area>/` | 21 self-contained product strategy playbooks and domain libraries. |
 | `references/cli-tools/` | Single source for shared tool references; skills link it by relative path. |
-| `docs/workflow-reference.md` | The portable obligations file installed to `~/.agents/workflow.md`. Names no phases, runs nothing. |
+| `docs/workflow-reference.md` | The portable obligations file installed to `~/.agents/workflow.md`. Names no phases, runs nothing. `docs/workflow-ui.md` is its UI vocabulary, installed beside it. |
 | `scripts/render-diagram.mjs` + `scripts/breadboard-mermaid.mjs` + `scripts/breadboard-markdown.mjs` | Breadboard map → Mermaid → SVG/HTML/markdown views. Repo-side tooling (not installed by `install.sh`); the map JSON is the artifact, the views are projections. Validation is `scripts/check-breadboard.py`, not this. |
 | `scripts/check-breadboard.py` | Breadboard validation rules — the executable half of `schemas/breadboard.json`. |
 | `tests/` | Vitest: `unit/` + `integration/` + `skills/` contract tests. |

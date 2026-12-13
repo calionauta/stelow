@@ -74,24 +74,31 @@ EOF
   echo ""
 }
 
-# Install the host-agnostic work-obligations reference to ~/.agents/workflow.md
-# Ships as a plain file (not a skill): it is referenced by one line in the user's
-# AGENTS.md, so it must not appear as a loadable skill in any harness.
-install_workflow_reference() {
-  local src="$SCRIPT_DIR/docs/workflow-reference.md"
-  local dst="$AGENTS_DIR/workflow.md"
+# Install the host-agnostic work-obligations reference to ~/.agents/workflow.md,
+# and the UI vocabulary it points at to ~/.agents/workflow-ui.md.
+# They ship as plain files (not skills): the reference is named by one line in the
+# user's AGENTS.md, so it must not appear as a loadable skill in any harness.
+install_reference_file() {
+  local src="$SCRIPT_DIR/docs/$1"
+  local dst="$AGENTS_DIR/$2"
   if [[ ! -f "$src" ]]; then
-    log_warn "  workflow reference not found at $src — skipping"
+    log_warn "  $1 not found at $src — skipping"
     return 0
   fi
   mkdir -p "$AGENTS_DIR"
   if [[ -f "$dst" ]] && ! cmp -s "$src" "$dst"; then
     local backup="$dst.bak.$(date +%Y%m%d-%H%M%S)"
     cp -p "$dst" "$backup"
-    log_warn "  existing workflow.md differed -> backed up to $backup"
+    log_warn "  existing $2 differed -> backed up to $backup"
   fi
   cp "$src" "$dst"
-  log_success "  workflow reference -> $dst"
+  log_success "  $1 -> $dst"
+}
+
+install_workflow_reference() {
+  # workflow.md is the reference; workflow-ui.md is the UI vocabulary §5.4 points at.
+  install_reference_file workflow-reference.md workflow.md
+  install_reference_file workflow-ui.md workflow-ui.md
 }
 
 # Install skills to ~/.agents/skills/ (flat)

@@ -19,7 +19,7 @@ export default {
     // Installed as a file (not a page): copied to ~/.agents/workflow.md by
     // install.sh and read through the user's AGENTS.md, so it must not be a
     // browser target or a site page.
-    "workflow-reference.md",
+    "workflow-reference.md", "workflow-ui.md",
   ],
   landingMenuBelow: 1320,
   releases: [
