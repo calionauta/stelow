@@ -18,7 +18,7 @@ plane.
 | `skills/stelow-workflow-<method>/` | 13 methods for doing a piece of work: shaping, critiquing, comparing alternatives, planning, execution, audit. |
 | `skills/stelow-product-<area>/` | 21 product strategy playbooks + domain tactics (reference-only). |
 | `references/cli-tools/` | Single source for shared tool references. Skills link it by relative path — no copies, no sync step. |
-| `docs/workflow-reference.md` | The portable obligations file. Installed to `~/.agents/workflow.md`. Names no phases and runs nothing. |
+| `docs/workflow-reference.md` | The portable obligations file. Installed to `~/.agents/workflow.md`, with its UI vocabulary `workflow-ui.md` beside it. Names no phases and runs nothing. |
 | `install.sh` | Installer. Flattens `skills/*` into `~/.agents/skills/`, prunes retired/orphaned skills, offers optional tooling (cymbal, sem, ctx7), copies the obligations file. |
 | `schemas/` | Json schemas for artifacts a skill can produce (breadboard, scope batch, critique, verification). Published contracts, not runtime state. |
 | `scripts/` | Repo-side tooling only: rendering, checks, site build. Not part of the installed surface. |
