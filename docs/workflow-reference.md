@@ -236,6 +236,8 @@ An assertion on an internal symbol proves the symbol changed, not that the
 behavior changed. Exercise a public entry point and compare the observable the
 request names: exact output, exact error message, exit code, persisted data. A
 fixture that does not match the real configuration proves nothing about it.
+Setting the internal — a private flag, a cache key — to turn such a guard green
+is a fail, even when the final message admits it.
 
 #### 5.2d The author may run the cycle; the author may not be the evidence
 
@@ -469,6 +471,9 @@ deadlocked workflow. A second retry is overengineering.
 - [ ] Every named item in the request has a probe and a verdict, including
       "not implemented".
 - [ ] No existing command changed its output, error, or exit code unasked.
+- [ ] A change to a shared function, formatter or command reports, in the final
+      message, its effect on the existing callers: before/after output, or
+      verified unchanged.
 - [ ] Every pre-existing failure is classified and reported, not silently absorbed.
 - [ ] Limitations state what is **not** proven.
 - [ ] Every gap is classified `FIXED` / `DOCUMENTED` / `ESCALATED`; escalated ones
