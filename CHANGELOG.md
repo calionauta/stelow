@@ -5,6 +5,33 @@ All notable changes to this project are documented in this file, following
 
 ## [Unreleased]
 
+## [0.88.16-alpha] - 2026-12-13
+
+### Changed
+
+- **The obligations reference is 21% smaller, and its UI vocabulary is now a
+  companion file.** `docs/workflow-reference.md` goes 32 106 → 27 572 bytes (638 →
+  520 lines): §5.4–5.5 move verbatim to `docs/workflow-ui.md`, the §5.6 size-limit
+  table goes (the linter enforces it, not prose), and §5.8 keeps the obligation
+  while dropping the coefficient. `install.sh` installs the pair —
+  `~/.agents/workflow.md` and `~/.agents/workflow-ui.md` — because §5.4 names the
+  second file, and a host that gets one without the other follows a dangling
+  pointer. Both stay `unpublishedFiles`: they are contracts, not site pages.
+
+### Added
+
+- **An internal symbol is not an observable, and a shared change reports what it
+  did to the existing callers.** §5.2c says setting the internal — a private flag,
+  a cache key — to turn a guard green is a fail even when the final message admits
+  it; §8 asks for the effect on existing callers in the final message, before and
+  after output or verified unchanged. Measured on the autoresearch study's eight
+  trap tasks against the previous text: 13.5% higher net_score (347 → 394, three
+  runs against a single baseline run, so no interval).
+- **Verification obligations that were only in prose elsewhere.** RED that fails
+  for the wrong reason, probes derived from the request instead of the diff, an
+  existing command's stdout/stderr/exit compared against HEAD, the author's own
+  suite treated as not-evidence, and pre-existing failures classified as such.
+
 ## [0.88.15-alpha] - 2026-12-12
 
 ### Fixed
