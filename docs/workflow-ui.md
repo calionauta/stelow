@@ -6,7 +6,7 @@ read_when:
   - the work is an interface: a screen, a flow, a component, a layout
   - a proposal has to justify its structure instead of describing it
 source: extracted verbatim from agent-harness-blueprint@5116a56 stack/agents-md/workflow.md §5.4–§5.5
-version: 1
+version: 2
 ---
 
 # Interface vocabulary
@@ -148,4 +148,62 @@ text stands on its own and is still the artifact. Two rules:
   map presents a hole as a decision.
 - **Never require a specific tool.** A workflow that only works with one renderer
   has made the renderer part of the contract.
+
+## Interface decision loop — the 80/20
+
+The operation skills (`stelow-workflow-interface-alternatives` for divergence,
+`stelow-workflow-interface-contrast` for convergence) carry the full pipeline. A
+host that only needs the decision worth a human's attention runs these six steps:
+
+1. **Frame the decision.** One decision question, the fixed constraints, the
+   evaluation criteria and the known missing evidence. Read the approved Scope
+   Map when one exists and record its version.
+2. **Preserve the first reaction.** Ask the decision-maker's first reaction to
+   the current interface or approach BEFORE showing any generated option, and
+   record it verbatim. Do not feed it to the generators — options anchored to it
+   are not alternatives.
+3. **Generate 1–5 proposals along distinct archetypes** (default 3: A, D, E; one
+   fresh worker per archetype, plus a hybrid when more than one exists). Each
+   proposal names its work pattern, self-audits the 10 smells, covers its
+   applicable interaction states, gives something up, and differs from every
+   other proposal in at least two of the eight dimensions above (§5.5). A hybrid
+   gets its own composed sketch, names what it borrows and sacrifices, and says
+   what must not be combined.
+4. **Contrast, do not decorate.** Present at most 3–5 options: accepted
+   sacrifice, which delivery slices each serves or creates friction for, the
+   trade-off and the missing evidence. An agent may recommend; it never approves.
+   The pick is the decision-maker's.
+5. **Record a selection receipt.** Selected option, rejected options, accepted
+   sacrifice, covered scope ids and map version, constraints, first reaction, and
+   whether the pick agrees with that reaction (if it departs, the reason). A
+   settled pick is overturned only by a written challenge — never edited in place.
+6. **Route, do not steamroll.** A decision that changes the product commitment or
+   scope goes back to shape; a scope boundary nobody mapped is a scope-map
+   challenge, never a silent map edit; missing evidence is named before asking
+   for a pick; an existing accepted interface needs no comparison.
+
+### Diagrams that earn a decision
+
+Screen layout is ASCII (a fat-marker sketch or wireframe, kept in a monospace
+block). A flow or structure is a small Mermaid diagram — one per option, short
+labels, rendered by whatever the host has. If the syntax is in doubt, fall back
+to ASCII rather than ship a broken diagram.
+
+| Mermaid kind | Answers | Use when |
+|---|---|---|
+| `flowchart LR` | What places exist, and what leads to what? | breadboard, navigation, IA links; places as `subgraph`, affordances as nodes, control flow solid, data flow dashed |
+| `flowchart TB` | What happens in what order? | ordered waves, step sequence |
+| `mindmap` | How is the information organised? | information architecture, menu/sitemap hierarchy |
+| `swimlane-beta LR` | Who does what across actors/roles? | multi-actor handoff, user ↔ system ↔ admin flows |
+| `sequenceDiagram` | What is exchanged, in what order? | async actions, request/feedback, error paths |
+| `stateDiagram-v2` | Which states and transitions exist? | component/flow lifecycle, loading/empty/error/disabled coverage |
+| `journey` | Where does the experience dip? | onboarding/multi-step flow trade-offs (scores are judgment) |
+| `quadrantChart` | Which option wins on two axes? | contrasting options (e.g. familiarity × distinctiveness, effort × impact) |
+| `radar-beta` | Which option wins across several criteria? | contrasting options against three or more criteria |
+
+Never fabricate numeric positions for `quadrantChart`, `radar-beta` or `journey`
+to make a picture look more certain than the evidence: scores come from the
+recorded criteria and are labelled as judgment; prefer a table when they cannot
+be grounded. The structured source is the artifact; the diagram is a projection
+of it and never claims more than the source.
 
