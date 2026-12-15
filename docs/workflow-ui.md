@@ -166,7 +166,9 @@ host that only needs the decision worth a human's attention runs these six steps
    fresh worker per archetype, plus a hybrid when more than one exists). Each
    proposal names its work pattern, self-audits the 10 smells, covers its
    applicable interaction states, gives something up, and differs from every
-   other proposal in at least two of the eight dimensions above (§5.5). A hybrid
+   other proposal in at least two dimensions (interaction model, navigation
+   structure, information architecture, primary metaphor, user agency, density
+   strategy, feedback model, temporal flow). A hybrid
    gets its own composed sketch, names what it borrows and sacrifices, and says
    what must not be combined.
 4. **Contrast, do not decorate.** Present at most 3–5 options: accepted
