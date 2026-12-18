@@ -1,9 +1,11 @@
 ---
 name: stelow-workflow-interface-contrast
 description: >
-  [stelow] Run the reaction-first Interface Contrast decision loop. Produces a
-  decision brief, explicit alternatives, provenance, and a selection receipt
-  without hiding product authority in an LLM preference.
+  [stelow] Reaction-first Interface Contrast decision method. Use when a person
+  must choose between interaction directions or stress-test an interaction
+  proposal. Generates genuinely contrasting directions when the input has none,
+  preserves the decision-maker's first reaction, and records a human pick instead
+  of hiding product authority in an LLM preference. Works standalone or in a host.
 metadata:
   frequency: weekly
   category: workflow
@@ -20,65 +22,164 @@ metadata:
 
 # Interface Contrast
 
-Use this skill during the existing Interface stage. It does not create a new root stage and it does not own card state or execution lifecycle.
+Use this skill to turn an interaction idea or a pile of near-identical proposals
+into a hard decision worth a human's attention. Divergence creates options;
+this skill contrasts them and records a pick. It does not create a workflow
+stage, own card state, or approve a product commitment.
 
 ## Method
 
-0. Read `../../references/cli-tools/ui-design-research.md` if any real design reference is cited. At this stage a reference is **provenance for an option already named** — never a source of new options, because generating fresh alternatives from a gallery would replace the decision-maker's recorded first reaction with the agent's browsing.
-1. Read the approved Scope Map when one exists and record its version.
-2. Write the decision question, fixed constraints, criteria, and missing evidence.
-3. Preserve the decision-maker's first reaction before showing agent synthesis.
-4. Generate bounded alternatives with explicit related dimensions and compatibility.
-   **Each option carries the wireframe of the proposal it came from** — copy
-   the ASCII sketch across verbatim. The interface gate is a visual review of
-   these proposals, and an option the gate cannot look at is an option nobody
-   chose on purpose.
-5. Ground every alternative in the delivery slices: record per-option scope coverage (served scope IDs, friction scope IDs with notes) against the recorded map version. When no map exists, say so and why — never invent coverage.
-5. Show trade-offs, evidence, missing evidence, and accepted sacrifice.
-6. Stop for a live question when the choice changes product authority or cannot be made from current evidence.
-7. Emit a selection receipt only after a current answer or an explicit agent disposition. Then record the pick in the selection receipt — selected option, rejected options, covered scopes — so the decision outlives the conversation. Overturning a settled pick needs an opened challenge: write the challenge against that receipt with the reason, then resolve it. Never quietly rewrite a receipt in place.
+0. **Read the evidence you actually have.** Read the request, optional scope or
+   proposal documents, and relevant code or design constraints when present.
+   Never invent missing scope, approval, or measurements. A real design
+   reference is provenance or an illustration; it is never a substitute for the
+   decision-maker's constraints or first reaction.
+1. **Frame the decision.** Write one decision question, the fixed constraints,
+   evaluation criteria, known missing evidence, and baseline assumptions. Record
+   versions only for documents that actually exist.
+2. **Preserve the first reaction.** Before showing generated directions, ask for
+   the decision-maker's first reaction to the current interface or idea (see
+   `../../references/cli-tools/ask.md`) and record it verbatim. If the caller
+   supplies a reaction, keep it unchanged; if none is available, record it as
+   missing. Do not feed it to direction generation or fabricate it.
+3. **Have genuinely different directions to contrast.** This is contrast, not a
+   decoration pass over palette, copy, naming, or sibling-implementation variants
+   of one idea.
+   - If the input already carries proposals, keep them. When they collapse into
+     variants of a single approach, add at least one deliberately different
+     angle that satisfies the same fixed constraints.
+   - If the input carries no proposals, generate 2 to 4 contrasting directions
+     yourself. Include a practical baseline plus a deliberately different or
+     opposite approach when the constraints allow one; an "edge" direction earns
+     its place by exposing what the baseline trades away.
+   - Each direction carries its own readable wireframe (ASCII by default),
+     primary value, related dimensions, compatibility, core bet, explicit
+     sacrifice, strongest argument against it, and the evidence or observation
+     that would change the choice.
+4. **Ground scope honestly.** If a scope map or other approved bound exists,
+   record which scopes each direction serves or strains against its version.
+   When none exists, say so and name unmapped boundaries instead of inventing
+   coverage.
+5. **Show the real contrast.** Present trade-offs, accepted sacrifice,
+   provenance, evidence, missing evidence, and where the options genuinely
+   disagree. A recommendation may say which option best fits the evidence and
+   constraints; it may not approve the choice or present fake consensus.
+6. **Ask, never auto-pick.** When the choice belongs to a human, ask one focused
+   structured question with the directions and their wireframes as previews (see
+   `../../references/cli-tools/ask.md`). Asking for more evidence, declining the
+   current options, or choosing none is a valid answer. An agent may record an
+   explicit agent disposition only when the caller delegated that authority.
+7. **Record the pick durably.** After a current answer or explicit delegated
+   disposition, record selected option, rejected options, accepted sacrifice,
+   constraints, first reaction, and whether the pick agrees with that reaction.
+   If it departs, record the reason. A settled pick is overturned only by a
+   written challenge naming the reason, never quietly rewritten in place.
 
-## Artifact contract
+## Artifact
 
-The recipe writes:
+Write ONE readable Markdown decision document at the artifact path the caller
+supplies (standalone convention: `interfaces-contrast.md`). Structured JSON is
+optional only when a host asks for its own schema; the readable document is
+never reduced to a second hidden decision state.
 
-- `interfaces/alternatives.json` — the generated proposals, with their states;
-- `interfaces/alternatives-verification.json` — the verification pass over them;
-- `interfaces/alternatives.md` — the proposals as a readable document, each with
-  its wireframe. The interface gate reviews THIS: an option written only as
-  prose cannot be reviewed at a visual gate;
-- `interfaces/contrast.json` — brief, alternatives, provenance, and disposition;
-- `interfaces/interfaces.md` — readable rendering of the validated records,
-  including each option's scope coverage in plain words.
+Keep these exact section headings so a reader and validator can find them:
 
-The existing canonical `selection` stage remains the owner of the actual
-interface pick. Interface Contrast does not create a second selection stage or
-selection receipt.
+- `## Fixed constraints`
+- `## Evidence`
+- `## Next action`
+- at least two option headings using a readable stem such as
+  `## Option A — <name>` or `## Proposal A — <name>`
 
-The JSON records are the source of truth. Markdown is a view, not a second decision state.
+Each option heading carries its own fenced wireframe. Prose without a sketch is
+not reviewable by a visual gate and does not count as a direction. `Next action`
+names the live question or the recorded pick and its evidence; before an answer,
+it names exactly what the decision-maker must decide rather than inventing a pick.
 
 ## Authority
 
-The agent may classify and recommend. It may not fabricate human evidence or turn its own preference into product approval. Auto mode must use an agent receipt and a named human or Shape disposition when authority is product-significant.
+The agent may classify, generate contrasting directions, and recommend one that
+fits the evidence. It may not fabricate decision-maker evidence, first reactions,
+or approval. If the choice changes product commitment, budget, or an approval
+actor, stop and hand the question to that decision-maker.
 
-## Shape and scope routing
+## Decision boundaries
 
-- A product commitment or new approval actor sets `route: "shape-contrast"`, which returns the workflow to the `shape` stage. That is the receipt's route VALUE — the stage it names is `shape`; there is no separate skill called `shape-contrast`, and the route/disposition pair it accepts is `stop:human-decision-required` or `stop:shape-required`.
-- Insufficient evidence routes to `research-needed` or `repair-brief`.
-- A new scope boundary or dependency emits `scope-map-challenge.json`; it never mutates the approved map in place.
-- An accepted existing interface uses `existing-interface-no-comparison` and spends no focal round.
+- A product commitment or new approval actor goes to the owner of that decision;
+  this skill names the required human answer instead of making it.
+- Insufficient evidence is named before asking for a pick, with the evidence that
+  would change the choice.
+- A new scope boundary or dependency is a named challenge to the existing map,
+  never a silent edit.
+- An already accepted interface with no real alternative needs no comparison;
+  say why and return without spending a round.
 
 ## Quality checks
 
 Before returning:
 
-- every option has an ID, primary value, related values, and compatibility;
-- **every option carries its `wireframe`** — the ASCII sketch copied from the proposal it came from. The interface gate is a VISUAL review of these proposals, and a receipt whose options have no sketch describes a choice nobody can look at. This is the same rule the hybrid option already carries in `stelow-workflow-interface-alternatives`: a hybrid written only as prose cannot be reviewed at the gate. An option without a wireframe is not a smaller gap than a prose-only hybrid — it is the same gap;
-- every option names its scope coverage (served/friction scope IDs with notes) against the recorded map version, or states explicitly that no map exists and why;
-- every evidence item has provenance;
-- fixed constraints and accepted sacrifice are explicit;
-- the current Shape and Scope Map versions are recorded;
-- the disposition names a valid next route;
-- the pick is recorded in the selection receipt, not only in `contrast.json`;
-- a human boundary, when present, carries a contract ID, boundary ID, versions, and answer schema;
+- every option has an ID, primary value, related dimensions, compatibility, core
+  bet, explicit sacrifice, strongest objection, and a fenced wireframe;
+- contrasting directions differ in work pattern, interaction model, or another
+  material angle, not merely visual styling;
+- every evidence item has provenance and missing evidence is explicit;
+- fixed constraints, invariants, and accepted sacrifice are explicit;
+- scope coverage names its map version, or explicitly says no map exists;
+- first reaction is recorded verbatim or marked missing;
+- no pick is invented: `Next action` names the live question, or the pick carries
+  a current answer or explicit delegated disposition;
 - no missing input is silently invented.
+
+## Examples
+
+### Example 1: An idea with no proposals yet
+
+**Input:** "A team needs to review a 40-line config file before applying it; which
+interaction model should I build?" with no existing design.
+
+**Steps:** write constraints and evidence, ask for the first reaction, generate
+three contrasting directions (for example inline diff review, staged checklist,
+simulation preview), sketch each, name what each sacrifices, then ask the human
+to choose or request more evidence.
+
+**Output:** a decision brief with three sketched directions and one live question;
+no pick until answered.
+
+### Example 2: Existing proposals collapse into one idea
+
+**Input:** three proposal files that all use a modal wizard with different colors
+and button labels.
+
+**Steps:** preserve them as variants, add one genuinely different direction that
+satisfies the constraints, contrast the added angle against the original approach,
+and ask which trade-off the decision-maker accepts.
+
+**Output:** options that expose a real choice instead of duplicates.
+
+## Edge Cases
+
+### No first reaction available
+
+- Record `missing`, do not infer it from the current design or generated options,
+  and ask for it when the decision needs it.
+
+### User wants only a recommendation
+
+- Give the evidence-based recommendation and its strongest counterargument, then
+  name the choice still owned by the decision-maker; do not fabricate an approval.
+
+### More evidence is needed before a pick
+
+- Present the directions with the exact missing evidence named in `Next action`.
+  `Need more evidence` is a valid decision outcome.
+
+### Input already names an accepted direction
+
+- State that no comparison is needed, name the accepted constraints, and return
+  without generating filler options.
+
+## Related Skills
+
+- **stelow-workflow-interface-alternatives**: divergence-only generation of
+  interface directions before this contrast step.
+- **stelow-workflow-architecture-contrast**: invariants-first construction
+  decisions that serve the chosen interaction direction.

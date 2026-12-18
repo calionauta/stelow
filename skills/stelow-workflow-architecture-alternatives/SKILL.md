@@ -1,11 +1,12 @@
 ---
 name: stelow-workflow-architecture-alternatives
 description: >
-  [stelow] Architecture alternatives exploration skill. Use when comparing ways
-  to construct a product (responsibility split, sync vs event-driven, data
-  ownership, rollout and integration approach). Produces 2 to 5 directions
-  depending on exploration breadth, plus a hybrid recommendation whenever
-  more than one direction exists. Part of stelow but can be used standalone.
+  [stelow] Diverge architecture directions with five construction archetypes. Use
+  when exploring responsibility splits, sync vs event-driven flow, data
+  ownership, rollout, or integration before committing to a construction. Produces
+  1 to 5 independent directions depending on the caller's breadth, each with its
+  own structural sketch and trade-offs, plus an optional composed hybrid when
+  more than one exists. Never ranks or picks; works standalone or in a host.
 metadata:
   frequency: monthly
   category: workflow
@@ -22,145 +23,107 @@ metadata:
 
 # Architecture Alternatives
 
-> **Tools:** See `../../references/cli-tools/subagents.md` for subagent patterns.
+> **Tools:** See `../../references/cli-tools/subagents.md` for parallel worker
+> patterns.
 
 ## Overview
 
-This skill executes the Architecture Alternatives phase: diverging construction
-directions before any commitment. It is the structural sibling of interaction
-alternatives. Interaction asks how it behaves. Architecture asks how it is built.
+This skill is **divergence, not a decision**. It generates 1 to 5 independent
+construction directions plus an optional hybrid. Interaction asks how the product
+behaves; architecture asks how it is built. Never present palette, naming, or
+sibling-implementation variants as distinct construction directions. The skill
+stops after proposals; `stelow-workflow-architecture-contrast` owns convergence.
 
-## How to Load
+## Inputs and breadth
 
-### Via Orchestrator (recommended)
-The orchestrator reads this file directly when needed.
+Read the request and any supplied product brief, approved scopes, chosen
+interaction direction, interface map, codebase recon, or constraints. Existing
+documents are context, not prerequisites. Derive explicit assumptions from the
+request and ask only when missing information would materially change the
+construction; never invent approved scope or technical authority.
 
-### Standalone
-This skill works standalone. Use the Input Detection section below to tell the skill what construction decision to explore. Follow the instructions inline.
+The caller selects exploration breadth; default to **3 directions + hybrid** when
+none is given. Count `1` means one direction and no hybrid. Count `2` to `5` means
+that many distinct direction seeds plus a hybrid unless the caller explicitly
+disables it.
 
-**Standalone awareness:** when inside stelow, reads exploration breadth from the workflow config (`exploration.count`, `exploration.hybrid`). When standalone, defaults to 3 directions + hybrid. If the config is not reachable, pass the count explicitly.
+| Count | Directions | Hybrid |
+|---|---|---|
+| `1` | 1 direct direction only; no divergence round | skip |
+| `2` | 2 most-different directions | yes |
+| `3` | default: A, D, E (or justified substitutes) | yes |
+| `4` | 4 most-different directions | yes |
+| `5` | all five direction seeds | yes |
+
+Direction seeds; choose the `count` most-differentiated for the problem and
+never pad with near-duplicates:
+
+- **A — Conventional build.** Safest established construction: boring splits,
+  synchronous calls, single ownership. Optimize for predictability and onboarding.
+- **B — Decoupled flow.** Events, queues, or streams. Optimize for independent
+  evolution of parts.
+- **C — Intelligence-led.** Models, predictions, or realtime sync collapse work;
+  accept implementation complexity only where it changes the outcome.
+- **D — Radical reduction.** Fewest moving parts that still serve committed
+  scopes; collapse services, merge stores, defer abstractions.
+- **E — Power-operator build.** Expert throughput through CLIs, SDKs, batch
+  paths, dense contracts, minimal ceremony.
+
+D removes parts to stay understandable; E removes ceremony to stay fast. They are
+not interchangeable.
 
 ## Process
 
-**Step 0: Read exploration breadth and choose direction count.**
-
-Exploration breadth controls how many construction directions are compared.
-A hybrid synthesis is produced whenever more than one direction exists,
-independent of the count.
-
-| Count | Directions explored | Hybrid |
-|-------|--------------------|--------|
-| `1` | 1 direct direction only. No divergence. Trivial changes by explicit override only. | skip |
-| `2` | 2 most-differentiated directions | yes |
-| `3` | 3 directions | yes |
-| `4` | 4 directions | yes |
-| `5` | 5 directions | yes |
-
-```bash
-# Inside stelow, read from workflow config; standalone defaults to 3 + hybrid.
-COUNT="${EXPLORATION_COUNT:-3}"
-HYBRID="${EXPLORATION_HYBRID:-yes}"
-if [ "$COUNT" -le 1 ]; then
-  HYBRID="skip"
-fi
-```
-
-Direction seeds (pick the COUNT most-differentiated for the problem; never pad
-with near-duplicates to hit the count):
-
-- **A — Conventional build.** The safest established construction for this space: boring splits, synchronous calls, single ownership. Optimize for predictability and onboarding ease.
-- **B — Decoupled flow.** Reframe the construction around events, queues, or streams. Optimize for independence of parts and evolution speed.
-- **C — Intelligence-led.** Use models, predictions, or realtime sync to collapse work the user would otherwise do. Accept implementation complexity only where it meaningfully improves the outcome.
-- **D — Radical reduction.** Fewest moving parts that still deliver the committed scopes. Collapse services, merge stores, defer abstractions. Optimize for clarity and reversibility.
-- **E — Power-operator build.** Optimize for expert throughput: CLIs, SDKs, batch paths, dense contracts, minimal ceremony. Assume the operator knows the domain.
-
-D removes parts to stay understandable. E removes ceremony to stay fast.
-They are not interchangeable.
-
-**Step 1:** Read the references before generating:
+**Step 1 — read the method references before generating:**
 
 | File | Covers | When to read |
 |---|---|---|
-| `references/architecture-output-format.md` | Required sections per direction | **Before generating** |
-| `references/architecture-context.md` | When to use, system mapping, progressive clarification | **Before starting** |
+| `references/architecture-output-format.md` | required sections per direction | **Before generating** |
+| `references/architecture-context.md` | when to use, mapping, clarification | **Before starting** |
 
-## Generate Directions (Step 1-2)
+**Step 2 — generate each direction independently.** Use parallel fresh workers
+via `../../references/cli-tools/subagents.md` when available; otherwise generate
+each direction in a fresh reasoning pass without cross-contamination. Each worker
+gets one seed and all supplied context (brief, scopes, chosen interface, map,
+constraints when they exist). For count `1`, run one pass only.
 
-Use the subagents tool (see `../../references/cli-tools/subagents.md`) to generate the selected directions in parallel. For count 1, run one worker only.
+Each direction MUST contain every section from
+`references/architecture-output-format.md`: Construction Pattern Declaration,
+Philosophy and Construction Guidelines, Components and Construction Flow, Main
+Structure Sketch (ASCII), Construction Flow (ASCII), Trade-Off Analysis, Risk and
+Unknowns Audit, and Scope Compatibility Table. Each direction needs its own
+component/structural sketch and at least 600 words.
 
-```
-$COUNT parallel workers (fresh context, explicit reads):
-  Generate only the assigned direction seed
+Each direction names its core bet, explicit cost or sacrifice, reversibility,
+strongest objection, scope compatibility, and evidence that would change the
+choice. Its Trade-Off section argues when this direction wins and what it gives
+up; it never ranks sibling proposals or records a pick. When approved scopes are
+absent, name assumed boundaries explicitly rather than inventing scope authority.
+If an interaction direction or interface map exists, serve it; never silently
+reinterpret it.
 
-CRITICAL — Before generating, each worker MUST read:
-  1. references/architecture-output-format.md — full output format with all sections
-  2. references/architecture-context.md — when-to-use and clarification rules
-  3. spec-product.md — body + frontmatter (scope, IN/OUT, constraints)
-  4. scope-map.json — approved scope boundaries and dependencies (when it exists)
-  5. selected-interface.md — chosen interaction direction (when it exists; the construction must serve it, never reinterpret it)
-  6. breadboard.json — the chosen interface as a map (when it exists): name where its code affordances (`N…`) live and which stores (`S…`) they read and write, so the direction carries the interface instead of redesigning it
+**Step 3 — add the hybrid only after every independent direction is complete.**
+When enabled and more than one direction exists, compose a hybrid by merging
+directions without cross-contaminating their initial generation. The hybrid
+carries its own composed component sketch in a fenced block, names the directions
+it composes, states what it borrows and sacrifices, and names what must not be
+combined. Never let one seed generate with another's output in view.
 
-Each worker MUST receive `reads: [spec-product.md, scope-map.json]` (plus `selected-interface.md` and `breadboard.json` when present).
-Each worker runs `context: "fresh"` — directions must be independent of orchestrator deliberation history.
-Each outputs to .stelow/{date}/{dir}/architecture/direction-{letter}.md
-```
-
-- Each worker generates **one** direction (independent, no cross-contamination).
-- Combined output: `.stelow/{YYYY-MM-DD}/{_dir}/architecture/architecture_{v}.md`
-
-## Generate Hybrid (Step 3 — AFTER directions complete)
-
-**CRITICAL:** Hybrid is generated only when `$HYBRID = yes` (count >= 2) and **AFTER** all directions are complete to avoid bias.
-
-Use the subagents tool to merge:
-
-```
-Agent: worker
-Task: Generate Hybrid Direction
-Reads: selected direction files
-Output: Append to architecture.md per references/architecture-output-format.md
-```
-
-The hybrid section must carry **its own composed component sketch** in a fenced block
-and name the directions it composes. A hybrid written only as prose cannot be reviewed,
-and a reader who picks the hybrid would land on text while the structures it merges
-sit elsewhere in the file.
-
-## Direction Choice
-
-After all directions (+ hybrid when applicable), the choice follows the active
-review posture — whether a human confirms before the work proceeds:
-
-- Below the tech-review threshold → **worker adopts.** Adopt the hybrid recommendation (or the single direction for count 1) as the choice: extract it to `selected-architecture.md` per the section below with `selected_by: worker` noted, and advance. Do NOT park waiting for a human pick — a wait with no mandate is a stuck workflow.
-- At tech-review threshold and above → **decision-maker chooses** via the structured question pattern (options with sketches as previews and direction files as openable references).
-
-### Save Selected Architecture as Permanent Artifact
-
-After the pick, extract it from `architecture_{v}.md` into:
-
-```
-.stelow/{YYYY-MM-DD}/{_dir}/architecture/selected-architecture.md
-```
-
-The saved artifact contains the **complete direction**: pattern declaration, component sketch, construction flow, trade-off analysis, risks and unknowns, and what it rules out.
-
-Tech planning references this file for construction direction — it does NOT regenerate or reinterpret the architecture.
+**Step 4 — stop at the proposals.** Hand over the independent directions and
+optional hybrid as one readable document. Do not rank proposals, adopt one, ask
+a choice question, or write a selected architecture, approval, or routing
+artifacts. The human or architecture contrast owns any pick.
 
 ## Output
 
-Architecture directions are saved to:
-```
-.stelow/{YYYY-MM-DD}/{_dir}/architecture/architecture_{v}.md
-```
+Write ONE readable Markdown architecture-directions document at the artifact
+path the caller supplies (standalone convention:
+`architecture-alternatives.md`). The caller may additionally request a
+structured record for its own schema; this skill writes no selected architecture,
+choice receipt, or machine verification file by default.
 
-The chosen architecture (after the pick) is saved to:
-```
-.stelow/{YYYY-MM-DD}/{_dir}/architecture/selected-architecture.md
-```
-
-Completeness contract (the host validates these minima — never submit fewer,
-per direction; direction count follows exploration breadth):
-all sections per `references/architecture-output-format.md`; at least 600 words.
+Completeness criteria (the host validates these minima per direction, following
+the caller's breadth):
 
 criteria:
   - id: direction-sections
@@ -171,49 +134,71 @@ criteria:
     text: "At least 600 words"
   - id: tradeoff-decisiveness
     kind: semantic
-    text: "Trade-Off sections recommend one direction with reasons, not lists of pros and cons"
+    text: "Each Trade-Off section argues when its own direction wins and what it sacrifices, without ranking sibling proposals"
 
-## When to Use & Test Cases
+## When to Use and Examples
 
-Use when comparing construction directions before tech planning, or merging directions into a hybrid.
+Use when comparing construction directions before planning or code, or composing
+a hybrid from directions that already exist.
 
-Should activate: "2 construction options for the sync pipeline", "hybrid from these directions".
-Should NOT activate: "implement the chosen direction" (execution), "pick the UI" (interaction alternatives).
+### Example 1: Sync pipeline
+
+**Input:** "Explore 2 construction directions for a sync pipeline."
+
+**Steps:** generate the two most-different seeds independently with all required
+sections and sketches, then compose a hybrid with its own component sketch and
+explicit sacrifices.
+
+**Output:** two independent directions plus an optional hybrid; no winner or pick.
+
+### Example 2: Standalone with a verbal request
+
+**Input:** "Which shape fits a small offline notes app? A single local store or a
+server sync layer?" with no files.
+
+**Steps:** choose 2 or 3 relevant seeds, generate each independently, state
+assumptions about scope and rollout, and stop at the proposals.
+
+**Output:** a directions document with explicit assumptions and no invented
+approval or selected architecture.
+
+Should activate: "2 construction options for the sync pipeline", "hybrid from
+these architecture directions". Should NOT activate: "implement this direction"
+(execution), "pick the UI" (interface methods), "choose the winning construction"
+(architecture contrast).
 
 ## Edge Cases
 
 ### Count allows one direction only
-- Generate exactly 1 direction; skip the hybrid (nothing to combine).
 
-### No approved scope map yet
-- Derive boundaries from the shaped proposal alone; mark unmapped boundaries explicitly instead of inventing scope authority.
+- Generate exactly one direction and skip the hybrid; nothing else exists to
+  combine.
+
+### No approved scope map exists
+
+- Derive boundaries from the brief or request, state assumptions explicitly, and
+  mark unmapped boundaries instead of inventing scope authority.
+
+### A selected interface or map already exists
+
+- Serve that direction and map; do not redesign the interaction while proposing
+  construction. Name any conflict as a decision that belongs to its owner.
+
+### No architecture references are reachable
+
+- State the assumption and proceed with the archetype library; never invent
+  feasibility evidence.
 
 ## Related Skills
 
-- **stelow-workflow-shape-up**: Produces the shaped proposal that feeds this phase
-- **stelow-workflow-interface-contrast**: Interaction decision that this phase serves, never reinterprets
-- **stelow-workflow-architecture-contrast**: Decision loop that runs during the same stage
-- **stelow**: Coordinates this skill with other phases
-
-## Input Detection (Standalone Mode)
-
-When called outside the workflow with no pre-existing spec-product.md context:
-
-```
-Input:
-  ├── User provided a spec-product*.md path?
-  │   └→ Read its IN/OUT scope and solution description
-  ├── User described the construction problem verbally?
-  │   └→ Extract: what must be built, constraints, what must hold regardless
-  └── No structured input given?
-       └→ Ask: "What construction decision do you want to explore? Describe
-          what must be built, the constraints, and what must hold regardless
-          of the direction."
-```
-
-Then follow the count-based generation process above.
+- **stelow-workflow-architecture-contrast**: convergence that contrasts
+  construction directions against invariants and records a human pick.
+- **stelow-workflow-interface-alternatives**: sibling divergence method for how
+  the product behaves before construction is chosen.
+- **stelow-workflow-shape-up**: optional input when a shaped product brief exists.
 
 ## Environment Adaptation
 
-If a tool is unavailable, check:
-`../../references/cli-tools/`
+See `../../references/cli-tools/README.md` when a tool is unavailable and use its
+documented fallback. The method still works without subagents; state which
+fallback was used.

@@ -128,9 +128,9 @@ All 34 skills live flat in `skills/` and install into `~/.agents/skills/`: **13 
 | Skill | Purpose |
 |-------|---------|
 | `stelow-workflow-shape-up` | Shape Up planning + **Tech Preview** (breadth-gated codebase recon via cymbal) — surfaces codebase reality before product decisions |
-| `stelow-workflow-interface-alternatives` | Interaction alternatives exploration (a small set of directions plus an optional hybrid) |
-| `stelow-workflow-architecture-alternatives` | Architecture alternatives exploration (a small set of directions plus an optional hybrid) |
-| `stelow-workflow-architecture-contrast` | Invariants-first architecture decision loop with selection receipt |
+| `stelow-workflow-interface-alternatives` | Diverge into 1–5 independent interaction directions with own wireframes and trade-offs, plus optional hybrid — no pick |
+| `stelow-workflow-architecture-alternatives` | Diverge into 1–5 independent construction directions with own sketches and trade-offs, plus optional hybrid — no pick |
+| `stelow-workflow-architecture-contrast` | Invariants-first contrast: generate or challenge genuinely different construction directions, preserve reaction, record human pick |
 | `stelow-workflow-plan-critique` | Product plan gap analysis (flows, states, affordances, data, system, compositional quality, feasibility) |
 | `stelow-workflow-tech-planning` | Technical scope generation + **Alignment Check** (bidirectional product↔tech feedback loop) |
 | `stelow-workflow-ux-critique` | Full UX/UI audit (accessibility, Nielsen heuristics, personas, AI slop) |
@@ -139,7 +139,7 @@ All 34 skills live flat in `skills/` and install into `~/.agents/skills/`: **13 
 | `stelow-workflow-testing-ai-code` | AI-aware testing strategy with contextual mutation testing evaluation |
 | `stelow-workflow-testing-execution` | Post-implementation testing protocol |
 | `stelow-workflow-execution-critique` | Post-execution audit - classifies gaps as FIXED/DOCUMENTED/ESCALATED; ESCALATED gaps become new scopes |
-| `stelow-workflow-interface-contrast` | Reaction-first Interface Contrast - preserves the first reaction, compares bounded alternatives, emits a named disposition |
+| `stelow-workflow-interface-contrast` | Reaction-first contrast: generate or challenge genuinely opposing interaction directions, preserve reaction, record human pick |
 
 </details>
 
