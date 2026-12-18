@@ -167,6 +167,20 @@ install_skills_flat() {
   if [[ $pruned -gt 0 ]]; then log_warn "  Pruned $pruned orphaned skill(s)"; fi
 }
 
+# Skills link shared cli-tools docs with `../../references/...`, which resolves
+# to ~/.agents/references when skills live flat in ~/.agents/skills/<name>/.
+install_shared_references() {
+  local src="$SCRIPT_DIR/references"
+  local dst="$AGENTS_DIR/references"
+  if [[ ! -d "$src" ]]; then
+    log_warn "  references/ not found at $src — skipping shared references"
+    return 0
+  fi
+  mkdir -p "$dst"
+  cp -R "$src/." "$dst/"
+  log_success "  shared references -> $dst"
+}
+
 # ── Optional cross-harness CLIs ─────────────
 offer_cli() {
   local name="$1" pattern="$2" cmd="$3" desc="$4" refs="$5"
@@ -192,6 +206,7 @@ offer_optional_clis() {
 install_generic() {
   log_info "  -> Installing skills for all agents..."
   install_skills_flat
+  install_shared_references
   offer_optional_clis
   log_success "  v Generic done"
 }
@@ -212,6 +227,8 @@ update_all() {
       log_warn "  - $skill: not in source, keeping existing"
     fi
   done
+
+  install_shared_references
 
   echo ""
   log_info "To get the latest from GitHub before next update:"
@@ -266,6 +283,7 @@ setup_full() {
   # Step 1: Skills (always installed)
   log_info "[1/5] Installing workflow skills..."
   install_skills_flat
+  install_shared_references
   log_success "Skills installed."
   echo ""
 

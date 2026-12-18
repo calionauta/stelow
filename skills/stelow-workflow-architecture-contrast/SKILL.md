@@ -34,8 +34,10 @@ commitment.
 0. **Read the evidence you actually have.** Read the request, optional briefs,
    scopes, chosen interaction direction, interface map, codebase evidence, and
    construction constraints. Never invent scope, feasibility, provenance, or
-   approval. If `selected-interface.md` or a breadboard map exists, the
-   construction must serve the chosen interaction, never reinterpret it.
+   approval. A reference architecture cited here is provenance for a direction
+   already named — never a source of new directions. If `selected-interface.md` or
+   a breadboard map exists, the construction must serve the chosen interaction,
+   never reinterpret it.
 1. **Frame the decision and invariants.** Write one decision question, fixed
    constraints, invariants that must hold regardless of direction, evaluation
    criteria, known missing evidence, and baseline assumptions. Record versions
@@ -58,7 +60,9 @@ commitment.
    - Each direction carries its own structural or component sketch (ASCII by
      default), primary value, trade-offs, reversibility, compatibility with
      existing scopes, core bet, explicit sacrifice, strongest objection, and the
-     evidence or observation that would change the choice.
+     evidence or observation that would change the choice. When a direction comes
+     from an existing proposal, carry its approved sketches and flow diagrams
+     unchanged; only a generated direction draws new ones.
 4. **Ground scope honestly.** If an approved scope map or interface map exists,
    record compatibility against its version and name which scopes each direction
    serves or strains. When none exists, say so and name unmapped boundaries

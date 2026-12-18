@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file, following
 
 ## [Unreleased]
 
+## [0.88.19-alpha] - 2026-12-18
+
+### Fixed
+
+- **Skill review follow-ups.** Restored the interface-alternatives count-to-archetype defaults (2 → A,D; 4 → A,B,D,E), explicit host inputs, and ownership split between divergence and contrast; restored architecture-alternatives breadboard wiring guidance (usable `N…` affordances and `S…` store reads/writes); made contrast keep reference provenance and existing sketches unchanged while generating new directions only when needed.
+- **Shared references installation.** `install.sh` now installs `references/` to `~/.agents/references/`, so `../../references/cli-tools/*` links resolve from flat skills instead of dead-ending.
+- **Stale contrast companions.** Retired the Build-era `schemas/interface-contrast.json` and its parity test; rewrote the interface decision loop in `docs/workflow-ui.md` to match the standalone methods; reworded architecture alternatives output format to argue its own trade-offs without ranking or picking.
+
 ## [0.88.18-alpha] - 2026-12-18
 
 ### Fixed

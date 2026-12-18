@@ -19,7 +19,7 @@ plane.
 | `skills/stelow-product-<area>/` | 21 product strategy playbooks + domain tactics (reference-only). |
 | `references/cli-tools/` | Single source for shared tool references. Skills link it by relative path — no copies, no sync step. |
 | `docs/workflow-reference.md` | The portable obligations file. Installed to `~/.agents/workflow.md`, with its UI vocabulary `workflow-ui.md` beside it. Names no phases and runs nothing. |
-| `install.sh` | Installer. Flattens `skills/*` into `~/.agents/skills/`, prunes retired/orphaned skills, offers optional tooling (cymbal, sem, ctx7), copies the obligations file. |
+| `install.sh` | Installer. Flattens `skills/*` into `~/.agents/skills/`, copies `references/` to `~/.agents/references/`, prunes retired/orphaned skills, offers optional tooling (cymbal, sem, ctx7), copies the obligations file. |
 | `schemas/` | Json schemas for artifacts a skill can produce (breadboard, scope batch, critique, verification). Published contracts, not runtime state. |
 | `scripts/` | Repo-side tooling only: rendering, checks, site build. Not part of the installed surface. |
 | `tests/` | Vitest suite (`unit/`, `integration/`, `skills/`, `artifacts/`) — skill content quality, artifact schemas, repo contracts. |

@@ -153,36 +153,41 @@ text stands on its own and is still the artifact. Two rules:
 
 The operation skills (`stelow-workflow-interface-alternatives` for divergence,
 `stelow-workflow-interface-contrast` for convergence) are standalone methods. A
-host that wires an interface decision runs these six steps:
+host that wires an interface decision follows this loop:
 
-1. **Frame the decision.** One decision question, the fixed constraints, the
-   evaluation criteria and the known missing evidence. Read the approved Scope
-   Map when one exists and record its version.
-2. **Preserve the first reaction.** Ask the decision-maker's first reaction to
-   the current interface or approach BEFORE showing any generated option, and
-   record it verbatim. Do not feed it to the generators — options anchored to it
-   are not alternatives.
-3. **Generate 1–5 proposals along distinct archetypes** (default 3: A, D, E; one
-   fresh worker per archetype, plus a hybrid when more than one exists). Each
-   proposal names its work pattern, self-audits the 10 smells, covers its
-   applicable interaction states, gives something up, and differs from every
-   other proposal in at least two dimensions (interaction model, navigation
-   structure, information architecture, primary metaphor, user agency, density
-   strategy, feedback model, temporal flow). A hybrid
-   gets its own composed sketch, names what it borrows and sacrifices, and says
-   what must not be combined.
-4. **Contrast, do not decorate.** Present at most 3–5 options: accepted
-   sacrifice, which delivery slices each serves or creates friction for, the
-   trade-off and the missing evidence. An agent may recommend; it never approves.
-   The pick is the decision-maker's.
-5. **Record a selection receipt.** Selected option, rejected options, accepted
-   sacrifice, covered scope ids and map version, constraints, first reaction, and
-   whether the pick agrees with that reaction (if it departs, the reason). A
-   settled pick is overturned only by a written challenge — never edited in place.
-6. **Route, do not steamroll.** A decision that changes the product commitment or
-   scope goes back to shape; a scope boundary nobody mapped is a scope-map
-   challenge, never a silent map edit; missing evidence is named before asking
-   for a pick; an existing accepted interface needs no comparison.
+1. **Frame the decision.** One decision question, fixed constraints, criteria,
+   invariants, and known missing evidence. Record a scope-map or interface-map
+   version only when one actually exists.
+2. **Preserve the first reaction.** Ask the decision-maker's first reaction to the
+   current interface or approach BEFORE showing generated options, and record it
+   verbatim. Do not feed it to generators, infer it, or fabricate it.
+3. **Diverge or challenge with genuine contrast.** Alternatives may offer 1–5
+   directions (default 3: A, D, E; count 2: A, D; count 4: A, B, D, E; one fresh
+   pass per direction). Contrast keeps existing proposals and adds a deliberately
+   different angle when they collapse into variants; with no proposals it
+   generates 2–4 genuinely contrasting directions. Each direction carries its own
+   wireframe/structural sketch, work pattern, explicit trade-offs, core bet,
+   strongest objection, and the evidence that would change the choice. Reproduce
+   an existing proposal's sketch verbatim; never present palette or naming
+   variants as directions. Alternatives stop at proposals and an optional composed
+   hybrid that has its own sketch and names what it composes.
+4. **Contrast, do not decorate.** Present fixed constraints/invariants, evidence
+   with provenance, missing evidence, accepted sacrifice, reversibility where it
+   applies, and where directions truly disagree. A recommendation may name the
+   best fit for the evidence; it never approves the choice or manufactures
+   consensus. A reference design or architecture is provenance for a named
+   direction, never a source of new directions.
+5. **Ask and record the pick.** Ask one focused structured question with options
+   and previews; "more evidence", "none", or a declined choice are valid answers.
+   Never auto-pick. After a current answer or explicitly delegated authority,
+   record selected/rejected options, accepted sacrifice, constraints, first
+   reaction, and whether the pick agrees with it (departure reason if not) in the
+   readable Markdown decision document, or in a host receipt when the host owns
+   one. Overturn a settled pick only with a written challenge naming the reason.
+6. **Respect decision boundaries.** Product commitment or approval authority goes
+   to its owner; a new scope boundary is a named challenge, never a silent map
+   edit; insufficient evidence is named before asking for a pick; an accepted
+   interface/architecture with no real alternative needs no comparison.
 
 ### Diagrams that earn a decision
 
