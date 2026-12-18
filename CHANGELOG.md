@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file, following
 
 ## [Unreleased]
 
+### Changed
+
+- **Alternatives diverge; contrast decides by real contrast.** The four
+  interface/architecture alternatives and contrast skills are now standalone and
+  remove Build-era stage, recipe, selection-stage, and scope-map prerequisites.
+  Alternatives generates independent archetype directions with own sketches and
+  trade-offs, adds a hybrid only after them, and stops without a pick. Contrast
+  generates 2–4 genuinely opposing directions when the input has none (or adds a
+  distinct angle when existing proposals collapse into one idea), states each
+  direction's core bet, sacrifice, strongest objection, and evidence that would
+  change the choice, asks for the decision-maker's reaction, and never auto-picks.
+
 ## [0.88.16-alpha] - 2026-12-13
 
 ### Changed

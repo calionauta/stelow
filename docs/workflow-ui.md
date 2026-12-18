@@ -152,8 +152,8 @@ text stands on its own and is still the artifact. Two rules:
 ## Interface decision loop — the 80/20
 
 The operation skills (`stelow-workflow-interface-alternatives` for divergence,
-`stelow-workflow-interface-contrast` for convergence) carry the full pipeline. A
-host that only needs the decision worth a human's attention runs these six steps:
+`stelow-workflow-interface-contrast` for convergence) are standalone methods. A
+host that wires an interface decision runs these six steps:
 
 1. **Frame the decision.** One decision question, the fixed constraints, the
    evaluation criteria and the known missing evidence. Read the approved Scope

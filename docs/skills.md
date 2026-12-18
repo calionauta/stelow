@@ -12,10 +12,10 @@ independent of.
 |---|---|
 | `stelow-workflow-shape-up` | Shape Up planning + breadth-gated codebase recon (Tech Preview) |
 | `stelow-workflow-plan-critique` | Adversarial plan review (gaps, risks, assumptions, feasibility) |
-| `stelow-workflow-interface-alternatives` | Interaction directions to compare, plus an optional hybrid |
-| `stelow-workflow-interface-contrast` | Reaction-first contrast with a recorded disposition |
-| `stelow-workflow-architecture-alternatives` | Construction directions to compare, plus an optional hybrid |
-| `stelow-workflow-architecture-contrast` | Invariants-first contrast with a recorded disposition |
+| `stelow-workflow-interface-alternatives` | Divergence: 1–5 independent interaction directions with wireframes and trade-offs, plus optional hybrid — no pick |
+| `stelow-workflow-interface-contrast` | Reaction-first convergence: generate or challenge genuinely opposing directions, preserve reaction, record human pick |
+| `stelow-workflow-architecture-alternatives` | Divergence: 1–5 independent construction directions with structural sketches and trade-offs, plus optional hybrid — no pick |
+| `stelow-workflow-architecture-contrast` | Invariants-first convergence: generate or challenge genuinely opposing constructions, preserve reaction, record human pick |
 | `stelow-workflow-tech-planning` | Typed scope generation + Alignment Check |
 | `stelow-workflow-execution-critique` | Post-execution audit (FIXED / DOCUMENTED / ESCALATED gaps) |
 | `stelow-workflow-codebase-critique` | Structural codebase review |
