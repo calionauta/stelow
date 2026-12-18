@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file, following
 
 ## [Unreleased]
 
+## [0.88.17-alpha] - 2026-12-18
+
 ### Changed
 
 - **Alternatives diverge; contrast decides by real contrast.** The four
