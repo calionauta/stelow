@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file, following
 
 ## [Unreleased]
 
+## [0.88.18-alpha] - 2026-12-18
+
+### Fixed
+
+- **Architecture alternatives completeness contract.** Restored the contract label beside its criteria block so host skill-criteria adjacency validation accepts the synced skill.
+
 ## [0.88.17-alpha] - 2026-12-18
 
 ### Changed
