@@ -31,9 +31,10 @@ stage, own card state, or approve a product commitment.
 
 0. **Read the evidence you actually have.** Read the request, optional scope or
    proposal documents, and relevant code or design constraints when present.
-   Never invent missing scope, approval, or measurements. A real design
-   reference is provenance or an illustration; it is never a substitute for the
-   decision-maker's constraints or first reaction.
+   Never invent missing scope, approval, or measurements. A real design reference
+   is provenance for an option already named or an illustration of its direction —
+   never a source of new options and never a substitute for the decision-maker's
+   constraints or first reaction.
 1. **Frame the decision.** Write one decision question, the fixed constraints,
    evaluation criteria, known missing evidence, and baseline assumptions. Record
    versions only for documents that actually exist.
@@ -55,7 +56,9 @@ stage, own card state, or approve a product commitment.
    - Each direction carries its own readable wireframe (ASCII by default),
      primary value, related dimensions, compatibility, core bet, explicit
      sacrifice, strongest argument against it, and the evidence or observation
-     that would change the choice.
+     that would change the choice. When a direction comes from an existing
+     proposal, reproduce that proposal's wireframe verbatim in its option;
+     never redraw or summarize it. Only a generated direction draws a new sketch.
 4. **Ground scope honestly.** If a scope map or other approved bound exists,
    record which scopes each direction serves or strains against its version.
    When none exists, say so and name unmapped boundaries instead of inventing

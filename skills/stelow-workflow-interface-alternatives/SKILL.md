@@ -35,10 +35,12 @@ choice is needed.
 
 ## Inputs and breadth
 
-Read the request and any supplied brief, scope, constraints, existing interface,
-or technical recon. When a document is absent, derive explicit assumptions from
-the request and ask only when missing information would materially change the
-interface. Never invent approved scope or user evidence.
+Read the request and any supplied inputs — for example `spec-product.md` or a
+brief, `tech-recon.md`, approved scopes, an existing interface or map, and
+constraints. Those files are usual host inputs, not prerequisites: when one is
+absent, derive explicit assumptions from the request and ask only when missing
+information would materially change the interface. Never invent approved scope
+or user evidence.
 
 The caller selects exploration breadth; default to **3 directions + hybrid** when
 none is given. Count `1` means one direction and no hybrid. Count `2` to `5` means
@@ -47,11 +49,16 @@ disables it.
 
 | Count | Directions | Hybrid |
 |---|---|---|
-| `1` | 1 direction only; no divergence round | skip |
-| `2` | 2 most-different archetypes | yes |
-| `3` | default: A, D, E (or justified substitutes) | yes |
-| `4` | 4 most-different archetypes | yes |
+| `1` | 1 direction only; name the best-fitting archetype | skip |
+| `2` | default: A, D | yes |
+| `3` | default: A, D, E | yes |
+| `4` | default: A, B, D, E | yes |
 | `5` | all five archetypes | yes |
+
+The count-to-archetype pairings are defaults a host card also renders. Replace
+a default only with a named justification grounded in the request; never silently
+change which seeds a count explores. For count `1`, choose and name the single
+best-fitting archetype and spend no hybrid.
 
 ## Process
 
@@ -98,9 +105,12 @@ hybrid written only as prose cannot pass a visual review gate and is not a
 direction. Never use the hybrid to avoid finishing the independent directions.
 
 **Step 4 — stop at the proposals.** Hand over all directions and the optional
-hybrid as a readable document. Do not rank proposals against each other, pick a
-winner, ask a selection question, or write selected-interface, map, approval, or
-review artifacts. The human or a later contrast method owns any pick.
+hybrid as a readable document. This skill owns divergence and each proposal's
+self-audit and per-proposal trade-off argument; decision-level comparison across
+proposals and the human pick belong to `stelow-workflow-interface-contrast` (or
+the human). Do not rank proposals against each other, pick a winner, ask a
+selection question, or write selected-interface, map, approval, or review
+artifacts.
 
 ## Output
 

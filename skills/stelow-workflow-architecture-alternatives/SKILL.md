@@ -36,9 +36,9 @@ stops after proposals; `stelow-workflow-architecture-contrast` owns convergence.
 
 ## Inputs and breadth
 
-Read the request and any supplied product brief, approved scopes, chosen
-interaction direction, interface map, codebase recon, or constraints. Existing
-documents are context, not prerequisites. Derive explicit assumptions from the
+Read the request and any supplied inputs — for example `spec-product.md` or a
+brief, `tech-recon.md`, approved scopes, `selected-interface.md`, a breadboard
+map, codebase recon, or constraints. Those files are context, not prerequisites. Derive explicit assumptions from the
 request and ask only when missing information would materially change the
 construction; never invent approved scope or technical authority.
 
@@ -85,7 +85,10 @@ not interchangeable.
 via `../../references/cli-tools/subagents.md` when available; otherwise generate
 each direction in a fresh reasoning pass without cross-contamination. Each worker
 gets one seed and all supplied context (brief, scopes, chosen interface, map,
-constraints when they exist). For count `1`, run one pass only.
+constraints when they exist). For count `1`, run one pass only. When a breadboard
+or interface map exists, each direction must name where the code affordances it
+uses (`N…`) live and which stores (`S…`) they read and write, so the construction
+serves the chosen interface wiring instead of silently redesigning it.
 
 Each direction MUST contain every section from
 `references/architecture-output-format.md`: Construction Pattern Declaration,
@@ -100,7 +103,9 @@ choice. Its Trade-Off section argues when this direction wins and what it gives
 up; it never ranks sibling proposals or records a pick. When approved scopes are
 absent, name assumed boundaries explicitly rather than inventing scope authority.
 If an interaction direction or interface map exists, serve it; never silently
-reinterpret it.
+reinterpret it. This skill owns divergence and per-direction audit/trade-off
+arguments; decision-level comparison and the pick belong to
+`stelow-workflow-architecture-contrast` or the human.
 
 **Step 3 — add the hybrid only after every independent direction is complete.**
 When enabled and more than one direction exists, compose a hybrid by merging

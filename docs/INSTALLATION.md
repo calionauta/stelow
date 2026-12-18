@@ -8,10 +8,12 @@ cd stelow
 ./install.sh
 ```
 
-`./install.sh` flattens all 32 skills into `~/.agents/skills/` and prunes
-retired or orphaned skills. That is everything — there is no extension, plugin,
-or host registration step; any agent that reads `~/.agents/skills/<name>/SKILL.md`
-(agentskills.io standard) picks the skills up automatically.
+`./install.sh` flattens all skills into `~/.agents/skills/`, copies the shared
+`references/` beside them to `~/.agents/references/` (so `../../references/...`
+links resolve), and prunes retired or orphaned skills. That is everything — there
+is no extension, plugin, or host registration step; any agent that reads
+`~/.agents/skills/<name>/SKILL.md` (agentskills.io standard) picks the skills up
+automatically.
 
 **Without cloning:**
 
@@ -39,6 +41,7 @@ stelow/          ← Source
 ~/.agents/skills/               ← Install target
 ├── stelow-workflow-shape-up/   ← Copied
 └── ... (all 34 skills)
+~/.agents/references/           ← Shared cli-tools references (relative links resolve)
 ```
 
 Every skill installs flat and stands alone. How the library is organised — and

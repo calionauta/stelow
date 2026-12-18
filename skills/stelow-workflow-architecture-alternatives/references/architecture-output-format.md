@@ -38,7 +38,10 @@ Include:
 
 ## 3. Main Structure Sketch (ASCII)
 
-Provide a simple ASCII component diagram.
+Provide a simple ASCII component diagram. When a breadboard or interface map is
+supplied, name where the code affordances (`N…`) this direction uses live and
+which stores (`S…`) they read and write, so the sketch preserves the chosen
+interface wiring.
 
 The goal is clarity, not visual perfection.
 
@@ -63,7 +66,8 @@ Include:
 - maintainability considerations
 - reversibility cost
 
-End with a recommended direction and reasons — not a list of pros and cons.
+Argue when this direction wins and what it sacrifices, with reasons — not a bare
+pros-and-cons list and never a ranking of sibling proposals or a pick.
 
 ---
 
