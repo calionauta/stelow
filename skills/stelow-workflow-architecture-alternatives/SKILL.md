@@ -122,7 +122,7 @@ path the caller supplies (standalone convention:
 structured record for its own schema; this skill writes no selected architecture,
 choice receipt, or machine verification file by default.
 
-Completeness criteria (the host validates these minima per direction, following
+Completeness contract (the host validates these minima per direction, following
 the caller's breadth):
 
 criteria:
